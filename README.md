@@ -1,6 +1,6 @@
 # News Graph
 
-An interactive map of world news from December 1–24, 2026, drawn like a note-taking app's graph view.
+An interactive map of world news from December 1–25, 2026, drawn like a note-taking app's graph view.
 
 - **Dots** are news stories; bigger dots are key terms (people, places, companies, events).
 - **Lines** show how stories connect, each with a reason.
