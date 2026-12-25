@@ -97,6 +97,9 @@ aside p{margin:0 0 10px;font-size:16px}
 .exp b{font-weight:700}
 .ph{display:inline-block;font-size:12px;color:var(--mute);margin-top:2px;text-decoration:underline}
 .x-person .ph{display:block}
+.hp{margin:4px 0 0}.hp img{display:block;width:120px;height:120px;object-fit:cover;object-position:50% 20%;border-radius:50%;border:3px solid var(--line)}
+.hp figcaption{font-size:12px;color:var(--mute);margin-top:4px}.hp a{color:var(--mute)}
+.av.pic{overflow:visible}.av>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;border-radius:50%}
 .kw{text-decoration:underline dotted var(--hot);text-decoration-thickness:2px;text-underline-offset:3px;cursor:help}
 .kw:hover{background:var(--soft);border-radius:3px}
 ::highlight(hw){background-color:color-mix(in srgb,var(--hot) 22%,transparent)}
@@ -595,7 +598,7 @@ for(const n of nodes){if(!vis(n)||n.u<.03)continue;
 const x=n.dx,y=n.dy,r=n.r*sc*(.35+.65*n.u),inF=!fs||fs.has(n.id),col=cc(C[n.cat].c);
 const A=(inF?1:.13)*af(n,fs)*n.u;ctx.globalAlpha=A;
 if(inF&&(n.hub||fs)){ctx.globalAlpha=.22*A;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r*(n.hub?2.1:2.4),0,7);ctx.fill();ctx.globalAlpha=A}
-ctx.beginPath();ctx.arc(x,y,r,0,7);if(seen.has(n.id)){ctx.fillStyle=T.bg;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.6,r*.38);ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
+ctx.beginPath();ctx.arc(x,y,r,0,7);if(n.img&&r>4){ctx.save();ctx.clip();const im=n.img,m=Math.min(im.naturalWidth,im.naturalHeight);ctx.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)*.15,m,m,x-r,y-r,2*r,2*r);ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,r*.14);ctx.stroke()}else if(seen.has(n.id)){ctx.fillStyle=T.bg;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.6,r*.38);ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
 if(n.w===lastWk&&!wk){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
 if(n.id===sel||n.id===hov){ctx.globalAlpha=1;ctx.strokeStyle=T.hi;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
 if(n.hub&&fold[n.id]){const t='+'+fold[n.id];ctx.globalAlpha=inF?.9:.2;ctx.font='600 10px Inter,system-ui,sans-serif';const tw=ctx.measureText(t).width+8,bx=x+r*.7,by=y-r*.7-14;ctx.fillStyle=T.badge;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,tw,14,7);ctx.fill();ctx.stroke();ctx.fillStyle=T.badgeTxt;ctx.textAlign='left';ctx.fillText(t,bx+4,by+10.5)}
@@ -715,8 +718,8 @@ if(d.inOneLine)h+=`<div class="x-one">${rich(d.inOneLine)}</div>`;
 if(w.place)h+=sec('Where is this?',`<div class="x-where">${fl(w.flag).replace('class="fg','class="fg big')}<div><b>${esc(w.place)}</b><p>${rich(w.description||'')}</p></div></div>${arr(w.facts).length?`<div class="x-facts">${arr(w.facts).map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}`);
 if(arr(d.timeline).length)h+=sec('How we got here',`<ol class="x-tl">${arr(d.timeline).map((t,i,a)=>`<li${i===a.length-1?' class="now"':''}><b>${esc(t.when)}</b><span>${rich(t.what)}</span></li>`).join('')}</ol>`);
 if(d.next&&(d.next.good||d.next.bad))h+=sec('What could happen next',`<div class="x-next">${d.next.good?`<div class="g"><small>Hopeful</small><p>${rich(d.next.good)}</p></div>`:''}${d.next.bad?`<div class="b"><small>Worrying</small><p>${rich(d.next.bad)}</p></div>`:''}</div>`);
-if(arr(d.sides).length)h+=sec('Who is on which side',`<div class="x-sides">${arr(d.sides).map(sd=>`<div class="x-side"><b>${esc(sd.name)}</b><p>${rich(sd.what||'')}</p>${sd.leader?`<div class="x-person sm"><span class="av" style="background:${hashC(sd.leader)}">${esc(initials(sd.leader))}${fl(sd.leaderFlag)}</span><span>${esc(sd.leader)} <a class="ph" href="${esc(wiki(sd.leader))}" target="_blank" rel="noopener">photo ↗</a></span></div>`:''}${arr(sd.backers).length?`<div class="x-back"><small>Backed by</small>${arr(sd.backers).map(bk=>`<span title="${esc(bk.how||'')}">${fl(bk.flag)}${esc(bk.name)}${/accus|alleg/i.test(bk.how||'')?' <i>(accused)</i>':''}</span>`).join('')}</div>`:''}</div>`).join('')}</div>`);
-if(arr(d.people).length)h+=sec('Key people',`<div class="x-people">${arr(d.people).map(pp=>`<div class="x-person"><span class="av" style="background:${hashC(pp.name)}">${esc(initials(pp.name))}${fl(pp.flag)}</span><div><b>${esc(pp.name)}</b><span>${rich(pp.role||'')}</span><a class="ph" href="${esc(wiki(pp.name))}" target="_blank" rel="noopener">See photo ↗</a></div></div>`).join('')}</div>`);
+if(arr(d.sides).length)h+=sec('Who is on which side',`<div class="x-sides">${arr(d.sides).map(sd=>`<div class="x-side"><b>${esc(sd.name)}</b><p>${rich(sd.what||'')}</p>${sd.leader?`<div class="x-person sm"><span class="av" data-name="${esc(sd.leader)}" style="background:${hashC(sd.leader)}">${esc(initials(sd.leader))}${fl(sd.leaderFlag)}</span><span>${esc(sd.leader)} <a class="ph" href="${esc(wiki(sd.leader))}" target="_blank" rel="noopener">photo ↗</a></span></div>`:''}${arr(sd.backers).length?`<div class="x-back"><small>Backed by</small>${arr(sd.backers).map(bk=>`<span title="${esc(bk.how||'')}">${fl(bk.flag)}${esc(bk.name)}${/accus|alleg/i.test(bk.how||'')?' <i>(accused)</i>':''}</span>`).join('')}</div>`:''}</div>`).join('')}</div>`);
+if(arr(d.people).length)h+=sec('Key people',`<div class="x-people">${arr(d.people).map(pp=>`<div class="x-person"><span class="av" data-name="${esc(pp.name)}" style="background:${hashC(pp.name)}">${esc(initials(pp.name))}${fl(pp.flag)}</span><div><b>${esc(pp.name)}</b><span>${rich(pp.role||'')}</span><a class="ph" href="${esc(wiki(pp.name))}" target="_blank" rel="noopener">See photo ↗</a></div></div>`).join('')}</div>`);
 if(arr(d.countries).length)h+=sec('Countries and groups involved',`<ul class="x-ctry">${arr(d.countries).map(c=>`<li>${fl(c.flag)||'<span class="fg cc">·</span>'}<div><b>${esc(c.name)}</b><span>${rich(c.role||'')}</span></div></li>`).join('')}</ul>`);
 if(arr(d.story).length)h+=sec('The story, step by step',arr(d.story).map(q=>{const pts=arr(q.points).length?arr(q.points):(q.short?[]:String(q.a||'').split(/(?<=[.!?])\s+/).slice(1));const lead=q.short||String(q.a||'').split(/(?<=[.!?])\s+/)[0]||'';return `<div class="x-qa"><h5>${esc(q.q)}</h5><p class="lead">${rich(lead)}</p>${pts.length?`<ul>${pts.map(x=>`<li>${rich(x)}</li>`).join('')}</ul>`:''}</div>`}).join(''));
 if(arr(d.numbers).length)h+=sec('Numbers to know',`<div class="x-nums">${arr(d.numbers).map(x=>`<div><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join('')}</div>`);
@@ -736,7 +739,7 @@ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
 for(const t of nodes){re.lastIndex=0;if(!re.test(t.data))continue;re.lastIndex=0;const frag=document.createDocumentFragment();let last=0,m;
 while((m=re.exec(t.data))){frag.append(t.data.slice(last,m.index));const sp=document.createElement('span');sp.className='kw';sp.tabIndex=0;sp.textContent=m[0];sp.dataset.m=map.get(m[0].toLowerCase())||'';frag.append(sp);last=m.index+m[0].length}
 frag.append(t.data.slice(last));t.replaceWith(frag)}}
-function paintExpBox(box,d,sources){box.innerHTML=expHTML(d,sources);markWords(box,d)}
+function paintExpBox(box,d,sources){box.innerHTML=expHTML(d,sources);markWords(box,d);faces(box)}
 function paintRaw(box,text){box.replaceChildren();for(const line of String(text).split('\n')){if(!line.trim())continue;const p=document.createElement('p');p.textContent=line.replace(/[#*`]/g,'');box.append(p)}}
 async function explain(id){
 const n=byId[id],btn=panel.querySelector('[data-explain]'),box=panel.querySelector('.exp');if(!btn||!box)return;
@@ -833,6 +836,20 @@ const term=hit.term,ctx=contextOf(hit.node);lookupBtn.onpointerdown=ev=>ev.preve
 document.addEventListener('pointerdown',e=>{if(!cmenu.hidden&&!cmenu.contains(e.target))hideMenu();if(!pop.hidden&&!pop.contains(e.target)&&!(lookupBtn&&lookupBtn.contains(e.target))&&!cmenu.contains(e.target))hidePop()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideMenu();hidePop();hideLookup()}});
 panel.addEventListener('scroll',()=>{hideMenu();hidePop();hideLookup()},{passive:true});
+// Real photos from Wikipedia. Pages hosted inside Claude can't load outside images, so this only runs elsewhere
+// (for example on GitHub Pages); inside Claude people keep their coloured initials.
+const canPhoto=!window.claude&&typeof fetch==='function';
+const PEOPLE={trump:'Donald Trump',vance:'JD Vance',rubio:'Marco Rubio',musk:'Elon Musk',eisenkoth:'Gadi Eisenkot'};
+const photoCache=new Map();
+function wikiPhoto(name){const key=String(name).replace(/\(.*?\)/g,'').trim();if(!key)return Promise.resolve(null);
+if(photoCache.has(key))return photoCache.get(key);
+const pr=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(key.replace(/ /g,'_'))+'?redirect=true')
+.then(r=>r.ok?r.json():null).then(j=>{if(!j||j.type==='disambiguation'||!j.thumbnail)return null;
+return new Promise(res=>{const im=new Image();im.decoding='async';im.onload=()=>res({img:im,page:(j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page)||('https://en.wikipedia.org/wiki/'+encodeURIComponent(key))});im.onerror=()=>res(null);im.src=j.thumbnail.source})}).catch(()=>null);
+photoCache.set(key,pr);return pr}
+function faces(box){if(!canPhoto)return;box.querySelectorAll('.av[data-name]').forEach(av=>wikiPhoto(av.dataset.name).then(p=>{if(!p||!av.isConnected)return;
+const im=document.createElement('img');im.src=p.img.src;im.alt='';av.prepend(im);av.classList.add('pic');[...av.childNodes].forEach(c=>{if(c.nodeType===3)c.remove()})}))}
+if(canPhoto)for(const [id,name] of Object.entries(PEOPLE))if(byId[id])wikiPhoto(name).then(p=>{if(!p)return;byId[id].img=p.img;byId[id].photoPage=p.page;draw();if(sel===id)render()});
 function render(){
 if(!sel){
 const ql=query.length>1?nodes.filter(n=>!n.hub&&(n.t+' '+n.s).toLowerCase().includes(query)):null;
@@ -851,7 +868,7 @@ return}
 const n=byId[sel];
 panel.innerHTML=`<button class="back" data-back>← Overview</button>
 <div class="meta"><span class="pill" style="background:${C[n.cat].c}">${esc(n.hub?'Key term':C[n.cat].n)}</span>${n.hub?'':'<span>News from '+esc(n.date)+'</span>'}<span>${firstNow===n.id?'First time you’ve opened this':seen.get(n.id)?'You first opened this '+fd(seen.get(n.id))+', '+ft(seen.get(n.id)):''}</span></div>
-<h2>${esc(n.t)}</h2><p>${esc(n.hub?n.d:n.s)}</p>
+${n.img?`<figure class="hp"><img src="${esc(n.img.src)}" alt="Photo of ${esc(n.t)}"><figcaption>Photo: <a href="${esc(n.photoPage)}" target="_blank" rel="noopener">Wikipedia</a></figcaption></figure>`:''}<h2>${esc(n.t)}</h2><p>${esc(n.hub?n.d:n.s)}</p>
 ${!askClaude?'':`<p class="x-hint">Tip: right-click any word (or select it) to see what it means. Dotted words are explained when you point at them.</p>`}${n.hub||!askClaude?'':`<button class="explain" data-explain>${expCache[n.id]?'Show the explanation':'Explain it like I’m new to this'}</button><div class="exp" hidden></div>`}
 <h3>${n.hub?'Linked stories and terms':'Linked to'} (${nb[n.id].size})</h3>${linkList(n.id)}
 ${n.hub?'':`<h3>Sources</h3><div class="src">${n.src.map(([a,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${srcFlag(a)}${esc(a)} ↗</a>`).join('')}</div>`}`;
