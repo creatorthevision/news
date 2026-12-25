@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>News Graph</title>
+<meta name="claude:search" content="An interactive graph of three weeks of world news, drawn like a note-taking app's graph view. Glowing dots are stories, hollow once opened, and larger dots are key people, places, companies and events; lines show how stories connect, with a reason for each link. Drag, zoom, filter by topic or week, search, follow ready-made threads, and ask for a beginner's explanation of any story, and right-click any word for a quick meaning in a small bubble; words under the pointer light up and key words are underlined. Light and dark modes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer: calm, simple words, a tool that opens already working
+   IDEA a note-taking app's graph view, where each story is a note and links are backlinks
+   PICTURE the full-bleed force graph; key terms as big hubs, stories orbiting, reasons on every link
+   COLOUR night palette (graphite ground) and a day palette (warm paper ground), one colour per topic
+   TYPE Inter throughout, weight contrast for hubs and titles
+   LAYOUT laptop: slim top bar, graph fills left, reading panel right; phone: bar, graph, panel stacked below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#131316);--bg2:light-dark(#ffffff,#1b1b20);--line:light-dark(#e1dfd8,#2a2a31);--ink:light-dark(#18171c,#e9e8ee);--mute:light-dark(#66656f,#9b9aa6);--acc:light-dark(#18171c,#f0ede4);--soft:light-dark(#f1efe9,#24242b);--hot:light-dark(#c2410c,#f0a45c);--hover:light-dark(#bdbab2,#44444e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(16px,2vw);border-bottom:1px solid var(--line);background:var(--bg)}
+h1{font-size:22px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+h1 span{display:block;font-size:13px;font-weight:400;color:var(--mute);letter-spacing:0;margin-top:3px}
+#q{flex:0 1 230px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter,system-ui,sans-serif;padding:0 12px}
+#theme{margin-left:auto}
+#q:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:13px Inter,system-ui,sans-serif;cursor:pointer}
+.chip i{width:9px;height:9px;border-radius:50%;flex:none}
+.chip[aria-pressed=false]{opacity:.42}
+.wk[aria-pressed=false]{opacity:1;color:var(--mute)}
+.wk[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:hover{border-color:var(--hover)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+#wrap{position:relative;min-height:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#cv.hand{cursor:pointer}
+#tools{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+#theme{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:14px Inter,system-ui,sans-serif;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+#theme svg{width:16px;height:16px}
+#tools button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:18px Inter,system-ui,sans-serif;cursor:pointer}
+#hint{position:absolute;left:14px;bottom:14px;font-size:13px;color:var(--mute);pointer-events:none}
+aside{border-left:1px solid var(--line);background:var(--bg2);overflow-y:auto;padding:22px 22px 28px}
+aside h2{font-size:24px;line-height:1.15;letter-spacing:-.02em;margin:6px 0 10px;text-wrap:balance}
+aside h3{font-size:13px;font-weight:600;color:var(--mute);margin:22px 0 8px}
+aside p{margin:0 0 10px;font-size:16px}
+.sf{margin-right:6px;font-size:12px;color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:13px;color:#141417;font-weight:600}
+.lk{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);padding:10px 0;cursor:pointer;font:15px/1.4 Inter,system-ui,sans-serif}
+.lk b{display:flex;align-items:center;gap:8px;font-weight:600}
+.lk b i{width:8px;height:8px;border-radius:50%;flex:none}
+.lk span{display:block;color:var(--mute);font-size:14px;margin-top:2px;padding-left:16px}
+.lk:hover b{text-decoration:underline}
+.lk em{font-style:normal;font-weight:400;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:auto}
+.read{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:10px}
+.read .back{padding:2px 0;text-decoration:underline}
+.src a{display:block;color:var(--acc);font-size:14px;padding:4px 0;overflow-wrap:anywhere}
+.th{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;margin:0 0 8px;cursor:pointer;font:15px/1.4 Inter,system-ui,sans-serif}
+.th b{display:block;font-size:16px;margin-bottom:3px}
+.th span{color:var(--mute);font-size:14px}
+.th.on{border-color:var(--acc)}
+.explain{display:inline-flex;align-items:center;gap:8px;margin:2px 0 6px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.explain:hover{border-color:var(--mute)}.explain[disabled]{opacity:.6;cursor:default}
+.exp{margin:8px 0 4px;font-size:15px;line-height:1.55}
+.exp section{border-top:1px solid var(--line);padding:12px 0 4px}
+.exp h4{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--ink)}
+.exp p{margin:4px 0}
+.x-one{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:16px;font-weight:500;margin-bottom:12px}
+.fg{font-size:16px;line-height:1}.fg.big{font-size:40px}
+.fg.cc{display:inline-grid;place-items:center;font:700 10px Inter,system-ui,sans-serif;background:var(--line);color:var(--ink);border-radius:4px;padding:2px 4px}
+.fg.big.cc{font-size:14px;padding:8px}
+.x-where{display:flex;gap:12px;align-items:flex-start}.x-where b{font-size:17px}
+.x-facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.x-facts span{font-size:13px;background:var(--soft);border-radius:999px;padding:3px 10px}
+.x-tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.x-tl li{position:relative;padding:0 0 12px 12px}.x-tl li::before{content:"";position:absolute;left:-21px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg2);border:2px solid var(--mute)}
+.x-tl li.now::before{background:var(--hot);border-color:var(--hot)}
+.x-tl b{display:block;font-size:13px;color:var(--mute)}.x-tl li.now b{color:var(--hot)}
+.x-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.x-side{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.x-side>b{font-size:15px}.x-side p{font-size:14px;color:var(--mute)}
+.x-back{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center}.x-back small{width:100%;font-size:12px;color:var(--mute)}
+.x-back span{display:inline-flex;gap:5px;align-items:center;font-size:13px;background:var(--soft);border-radius:999px;padding:2px 9px}.x-back i{font-style:normal;color:var(--mute);font-size:12px}
+.x-people{display:grid;gap:10px}
+.x-person{display:flex;gap:10px;align-items:center}.x-person b{display:block;font-size:15px}.x-person div span{font-size:14px;color:var(--mute)}
+.x-person.sm{margin-top:8px;font-size:14px}.x-person.sm .av{width:30px;height:30px;font-size:12px}
+.av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 15px Inter,system-ui,sans-serif;color:#141417}
+.av .fg{position:absolute;right:-4px;bottom:-3px;font-size:15px}.av .fg.cc{font-size:8px;padding:1px 2px}
+.x-ctry{list-style:none;margin:0;padding:0;display:grid;gap:8px}.x-ctry li{display:flex;gap:10px;align-items:flex-start}.x-ctry .fg{font-size:22px}
+.x-ctry b{display:block;font-size:15px}.x-ctry span{font-size:14px;color:var(--mute)}
+.x-qa{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.x-qa h5{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--hot)}
+.x-qa .lead{font-size:16px;font-weight:500;margin:0}
+.x-qa ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}.x-qa li{margin:3px 0}.x-qa li b{color:var(--ink)}
+.exp b{font-weight:700}
+.ph{display:inline-block;font-size:12px;color:var(--mute);margin-top:2px;text-decoration:underline}
+.x-person .ph{display:block}
+.kw{text-decoration:underline dotted var(--hot);text-decoration-thickness:2px;text-underline-offset:3px;cursor:help}
+.kw:hover{background:var(--soft);border-radius:3px}
+::highlight(hw){background-color:color-mix(in srgb,var(--hot) 22%,transparent)}
+.x-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.x-nums div{background:var(--soft);border-radius:12px;padding:10px 12px}.x-nums b{display:block;font-size:22px;line-height:1.1;color:var(--hot)}.x-nums span{font-size:13px;color:var(--mute)}
+.x-ana{border-left:3px solid var(--hot);background:var(--soft);border-radius:0 12px 12px 0;padding:10px 14px;margin:12px 0}
+.x-ana small,.x-next small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.x-words{margin:0;display:grid;gap:6px}.x-words dt{font-weight:700;display:inline}.x-words dt::after{content:" — "}.x-words dd{display:inline;margin:0}
+.x-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.x-next div{border-radius:12px;padding:10px 12px;background:var(--soft)}.x-next .g{border-left:3px solid #5ec98f}.x-next .b{border-left:3px solid #f07b72}
+.x-src a{display:block;color:var(--ink);font-size:14px;padding:3px 0;overflow-wrap:anywhere}
+.x-wait{display:flex;gap:10px;align-items:center;color:var(--mute);padding:10px 0}
+.x-wait .dot{width:10px;height:10px;border-radius:50%;background:var(--hot);animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.25}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.x-wait .dot{animation:none}}
+.exp .note{font-size:12px;color:var(--mute);margin-top:12px}
+.x-hint{font-size:12px;color:var(--mute);margin:0 0 6px}
+#cmenu{position:fixed;z-index:20;min-width:190px;max-width:280px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#cmenu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;color:var(--ink);font:14px/1.3 Inter,system-ui,sans-serif;padding:9px 10px;cursor:pointer;overflow-wrap:anywhere}
+#cmenu button:hover,#cmenu button:focus-visible{background:var(--soft);outline:none}
+#cmenu .mean b{font-weight:700}
+#pop{position:fixed;z-index:21;width:min(320px,calc(100vw - 24px));background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px;box-shadow:0 14px 40px rgba(0,0,0,.3);font-size:15px;line-height:1.5}
+#pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}#pop .t b{font-size:16px;flex:1;overflow-wrap:anywhere}
+#pop .x{background:none;border:0;color:var(--mute);font-size:20px;line-height:1;cursor:pointer;padding:0 2px;min-width:28px;min-height:28px}
+#pop p{margin:0}#pop .w{color:var(--mute)}
+#pop .ex{margin-top:6px;font-size:14px;color:var(--mute)}
+.lookup{position:fixed;z-index:20;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:8px 13px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.back{background:none;border:0;color:var(--mute);font:14px Inter,system-ui,sans-serif;padding:6px 0;cursor:pointer}
+.back:hover{color:var(--ink)}
+.stats{display:flex;gap:18px;margin:4px 0 6px}
+.stats div{font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:26px;color:var(--ink);font-weight:700;line-height:1.1}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:760px){
+main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,58fr) minmax(0,42fr)}
+aside{border-left:0;border-top:1px solid var(--line);padding:16px}
+aside h2{font-size:21px}
+#q{flex:1 1 160px}
+#theme{margin-left:0;order:3}
+#chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:calc(-1*max(16px,2vw))}
+.chip{flex:none}
+header{gap:8px 12px;padding-block:10px}
+h1{font-size:20px}
+#hint{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1>The news, connected<span>Dec 1–24, 2026 · tap a dot to read, drag to explore</span></h1>
+<button id="theme" type="button" aria-label="Change light or dark mode"></button>
+<input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off">
+<div id="chips" role="group" aria-label="Topics"></div>
+</header>
+<main>
+<div id="wrap"><canvas id="cv" aria-label="Graph of news stories and their links"></canvas>
+<div id="hint">Scroll to zoom and unfold older stories · drag dots · click empty space to reset</div>
+<div id="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit graph">⤢</button></div>
+</div>
+<aside id="panel" aria-live="polite"></aside>
+<div id="cmenu" role="menu" hidden></div>
+<div id="pop" role="dialog" aria-live="polite" hidden></div>
+</main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const C={
+mideast:{n:'Middle East',c:'#e3a857'},
+uspol:{n:'US politics',c:'#6f9dff'},
+money:{n:'Money & markets',c:'#5ec98f'},
+tech:{n:'Tech & AI',c:'#b597ff'},
+china:{n:'China',c:'#ff7a72'},
+europe:{n:'Europe & Ukraine',c:'#53c4d6'},
+science:{n:'Science & health',c:'#f0d36c'},
+world:{n:'Rest of the world',c:'#ff9cc0'},
+culture:{n:'People & culture',c:'#c7c6d0'}
+};
+const H=[
+['iranwar','mideast','Iran–US war','The war began on February 28, 2026, when the US and Israel struck Iran. Iran answered by closing the Strait of Hormuz. Talks have started and stopped several times since.'],
+['hormuz','mideast','Strait of Hormuz','A narrow sea lane between Iran and Oman. A big share of the world’s oil and gas normally passes through it.'],
+['israel','mideast','Israel','Israel’s politics and its neighbors. The October 27 election left Netanyahu’s bloc 8 seats short of a majority.'],
+['eisenkoth','mideast','Gadi Eisenkot','Former army chief trying to replace Netanyahu as prime minister.'],
+['oil','money','Oil prices','The war made oil much more expensive this year, at times above $100 a barrel. That pushes up the price of almost everything.'],
+['rates','money','Interest rates','What it costs to borrow money. Central banks raise rates to slow down rising prices.'],
+['bitcoinh','money','Bitcoin','The biggest cryptocurrency. It has fallen sharply and is swinging more than at any time in years.'],
+['wallst','money','Wall Street','America’s stock market and the big companies and investors on it.'],
+['musk','money','Elon Musk','Runs Tesla and SpaceX.'],
+['trump','uspol','Donald Trump','US President. Many of this week’s US stories trace back to his decisions.'],
+['vance','uspol','JD Vance','US Vice President, trying to restart talks with Iran.'],
+['congress','uspol','Congress','The US parliament. It must pass funding by December 11. Democrats take control of both chambers in January.'],
+['usmil','uspol','US military','America’s armed forces, stretched by the Iran war.'],
+['dc','uspol','Washington DC makeover','Trump’s plans to remake buildings and landmarks in the capital.'],
+['courts','uspol','US courts','Trials, sentences and crimes in US courts.'],
+['nvidiah','tech','Nvidia','The chipmaker whose chips power most of today’s AI.'],
+['chips','tech','AI chips','The powerful computer chips that train AI. The US bans selling the best ones to China.'],
+['datacenters','tech','Data centers','Huge buildings full of computers that run AI, using enormous amounts of power.'],
+['ai','tech','Artificial intelligence','How powerful AI is getting, and how much governments should control it.'],
+['hacks','tech','Cyberattacks','Hacks that shut down real systems this week.'],
+['china','china','China','China’s military, space, trade, diplomacy and disasters.'],
+['spying','world','Spying','Spying accusations in three different countries this week.'],
+['spacex','science','SpaceX','Musk’s rocket company, on the stock market since June.'],
+['space','science','Space','Weapons, astronauts and telescopes above Earth.'],
+['viruses','science','Virus outbreaks','Dangerous disease outbreaks: some ending, one starting.'],
+['ukraine','europe','Ukraine','Fighting Russia’s invasion since 2022 and relying on US aid.'],
+['russia','europe','Russia','Keeps striking Ukrainian cities while saying no new talks before 2027.'],
+['germany','europe','Germany','Europe’s biggest economy, with struggling carmakers and a rising far right.'],
+['un','world','United Nations','Couldn’t pick a new leader, so a caretaker takes over in January.'],
+['pakistan','world','Pakistan','In conflict with neighbors on both sides this week.'],
+['india','world','India','An airline in trouble, a virus scare and accusations from Pakistan.'],
+['medicine','science','Medical breakthroughs','New drugs and tests that could change how illness is treated or found.'],
+['obits','culture','Remembered','Famous people who died this month.'],
+['weather','science','Extreme weather','Storms, floods and landslides this month.'],
+['rubio','uspol','Marco Rubio','US Secretary of State, working on Ukraine, Sudan and Venezuela.']
+];
+const S=[
+['f16','mideast','Dec 4–7','US fighter jet shot down by its own side','A US F-16 went down near the Strait of Hormuz on December 4. The pilot ejected safely. The US military later said another American aircraft hit it by mistake, a “friendly fire” accident.',['iranwar','hormuz','usmil'],[['BBC','https://www.bbc.co.uk/news/articles/cje39dnq1lplo'],['CBS News','https://www.cbsnews.com/news/us-f-16-fighter-friendly-fire-confirmed-strait-of-hormuz/']]],
+['lng','mideast','Dec 8','Gas tanker hit near Oman','A tanker carrying liquefied natural gas was hit by a projectile and caught fire in the Strait of Hormuz. The crew is safe. Vice President Vance says the US is not planning “major combat operations” against Iran.',['iranwar','hormuz','oil','vance'],[['CNBC','https://www.cnbc.com/2026/12/08/trump-iran-war-hormuz-oil.html']]],
+['irantalks','mideast','Dec 3–8','Iran stops direct talks with the US','Iran says it has stopped direct contact with Washington but would still talk to Vance’s team. Vance met Emirati and Qatari officials to restart talks; Qatar says mediation is stuck.',['iranwar','vance'],[['Anadolu briefing','https://aa.com.tr/en/world/morning-briefing-dec-8-2026/4151315']]],
+['navy','mideast','Dec 8','Navy reveals sailor suicides','The US Navy confirmed 14 suicides and 124 attempts among sailors on aircraft carriers since the Iran war began, a sign of how hard long deployments are.',['iranwar','usmil'],[['CNBC','https://www.cnbc.com/2026/12/08/us-navy-iran-war-death-toll-suicide-.html'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/8/hegseth-v-the-facts-us-navy-confirms-14-suicides-124-attempts-by-sailors']]],
+['spicejet','world','Dec 8','Indian airline grounds flights','SpiceJet grounded flights and its auditor quit. Costs and disruption from the Iran war are part of the airline’s trouble.',['iranwar','oil','india'],[['CNBC','https://www.cnbc.com/2026/12/08/india-airline-grounded-iran-war-spicejet.html']]],
+['eisenkot','mideast','Dec 6–8','Eisenkot says he has a government','Gadi Eisenkot told the president, then the Knesset speaker, that he has formed a coalition. Parliament still has to approve it in a vote. If it passes, Netanyahu is out.',['israel','eisenkoth'],[['BBC','https://www.bbc.co.uk/news/articles/cmp3e89w1k08o'],['BBC explainer','https://www.bbc.co.uk/news/articles/cmkgv00kdye3o'],['Japan Times','https://www.japantimes.co.jp/news/2026/12/07/world/politics/israel-eisenkot-coalition-netanyahu/']]],
+['utj','mideast','Dec 7–8','Religious parties hold the balance','Talks with the ultra-Orthodox United Torah Judaism party failed before the deadline. The coalition is so tight that a handful of votes could sink it.',['israel','eisenkoth'],[['Al Jazeera','https://www.aljazeera.com/video/newsfeed/2026/12/8/how-israels-ultra-orthodox-parties-hold-spotlight-in-new-government']]],
+['hezbollah','mideast','Dec 5','Hezbollah vows endless protests','Hezbollah’s leader said the group’s street protests will go on “indefinitely” after Lebanon’s government took it to court over seized explosives. Protesters have blocked roads across Beirut.',['israel'],[['Euronews','https://www.euronews.com/2026/12/05/hezbollah-vows-to-continue-protests-indefinitely-as-tensions-with-lebanese-government-esca'],['Ahram / AFP','https://english.ahram.org.eg/News/585158.aspx']]],
+['syria','mideast','Dec 8','Syria, two years after Assad','Two years after dictator Bashar al-Assad fell, early hope in Syria has turned into a more realistic, tired mood about rebuilding.',['israel'],[['BBC','https://www.bbc.co.uk/news/articles/c6kgremdd4rdo']]],
+['shutdown','uspol','Dec 11 deadline','Government could shut down Friday','Funding runs out at the end of December 11. None of the 12 yearly spending bills has passed. Paying for the Iran blockade is one of the main arguments.',['congress','iranwar'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/8/us-shutdown-threat-can-trump-pull-troops-globally-cut-ukraine-aid']]],
+['troops','uspol','Dec 8','Pentagon plans for a shutdown','Trump warned that a shutdown would mean pulling US troops from abroad and stopping aid to Ukraine. The Pentagon is preparing to do both if it comes to that.',['congress','trump','usmil','ukraine'],[['BBC','https://www.bbc.co.uk/news/articles/cmn503dlkgezo']]],
+['lutnick','uspol','Dec 3','Senators threaten to subpoena Lutnick','The Senate banking committee voted to force Commerce Secretary Howard Lutnick to testify if he skips a December 17 hearing. His department enforces the rules on selling chips to China.',['congress','chips'],[['Axios','https://axios.com/2026/12/03/lutnick-subpoena-nvidia-jensen-huang']]],
+['permit','uspol','Dec 3','New law speeds up power plants and data centers','Trump signed a bill passed by both parties that makes it faster to approve power plants, power lines and the huge data centers that run AI.',['trump','datacenters'],[['Axios','https://www.axios.com/2026/12/03/trump-signs-energy-bill-fossil-fuels-renewables-climate']]],
+['kennedy','uspol','Dec 4','Judge lets Trump close the Kennedy Center','A federal judge allowed Washington’s famous arts center to close its main building for a two-year renovation. Earlier court orders still stop it from being renamed after Trump or torn down. Trump called it a “big win”.',['trump','dc'],[['Al Jazeera','https://aljazeera.com/news/2026/12/4/us-judge-says-kennedy-center-can-close-in-bump-for-trump'],['AP via OPB','https://www.opb.org/article/2026/12/05/kennedy-center-s-main-building-can-close-for-renovation-federal-court-says/']]],
+['tiktok','uspol','Dec 7','TikTok settlement pays for DC projects','The White House is using $300 million from a TikTok legal settlement to pay for Trump’s building projects in Washington, according to the New York Times.',['trump','dc'],[['BBC','https://www.bbc.co.uk/news/articles/cwj05vd72g18o'],['CNBC','https://www.cnbc.com/2026/12/07/tiktok-settlement-trump-dc-makeover.html']]],
+['g20','uspol','Dec 8','Who’s missing from Trump’s G20','The US hosts the G20 group of big economies. Its invite list leaves out South Africa, Ukraine and the United Nations.',['trump','ukraine','un'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/8/south-africa-ukraine-un-whos-not-on-trumps-g20-invite-list']]],
+['hasan','uspol','Dec 5','Fort Hood shooter executed','The Army executed Nidal Hasan by firing squad at Fort Hood, where he killed 13 people in 2009. It was the first US military execution since 1961. Trump approved the sentence in October.',['courts','usmil','trump'],[['Texas Tribune','https://www.texastribune.org/2026/12/05/fort-hood-shooting-execution/']]],
+['bolton','uspol','Dec 4','John Bolton gets six months in prison','Trump’s former national security adviser, who became a critic, was sentenced for keeping classified documents. He must also pay a $2.25 million fine. Trump attacked him online afterward.',['courts','trump'],[['OPB / AP','https://www.opb.org/article/2026/12/04/ex-trump-national-security-adviser-bolton-gets-6-months-in-prison-for-mishandling-classified-info/']]],
+['nycchef','uspol','Dec 7','Teens charged with murder of NYC chef','Charges against teenage suspects in the subway killing of immigrant chef Liang Jie Cai were raised to murder. New Yorkers marched in his honour.',['courts'],[['BBC','https://www.bbc.co.uk/news/articles/cm36grdj5wd5o']]],
+['whiskey','money','Dec 7','Whiskey brand founders charged with fraud','The founders of Uncle Nearest whiskey were charged in a $250 million fraud case.',['courts'],[['CNBC','https://www.cnbc.com/2026/12/07/uncle-nearest-whiskey-fraud-fawn-weaver.html']]],
+['fed','money','Dec 9','Interest rates expected to rise','The Federal Reserve is almost certain to raise its key rate by a quarter point, to 4.00–4.25%. Prices are still rising fast (3.8% a year), partly because the Iran war pushed oil up. Loans and credit cards get more expensive.',['rates','oil','trump','bitcoinh'],[['CNBC','https://www.cnbc.com/2026/12/07/fed-december-interest-rate-hike-borrowers.html'],['Boston Globe / AP','https://www.bostonglobe.com/2026/12/08/business/federal-reserve-interest-rates/']]],
+['rba','money','Dec 8','Australia holds rates at 18-year high','Australia’s central bank kept its rate at the highest level in 18 years but paused hiking because growth is slowing.',['rates'],[['CNBC','https://www.cnbc.com/2026/12/08/australia-rba-rate-decision-december-.html']]],
+['trading','money','Dec 7','Wall Street trades 23 hours a day','New nearly-round-the-clock stock trading started, aimed at investors in other time zones. Experts warn it adds risks for ordinary investors.',['wallst','bitcoinh'],[['BBC','https://www.bbc.co.uk/news/articles/cm7025epy6n3o'],['CNBC','https://www.cnbc.com/2026/12/07/23-5-stock-trading-risks-retail-investors.html']]],
+['btc','money','Dec 4–8','Bitcoin swings wildly','Bitcoin fell to about $44,000, with swings bigger than during the FTX collapse. Big holders moved billions, partly over fears that future quantum computers could break its security.',['bitcoinh'],[['CNBC','https://www.cnbc.com/2026/12/08/binance-bitcoin-quantum-fears.html'],['CNBC','https://www.cnbc.com/2026/12/07/bitcoin-volatility-surpasses-ftx-collapse-turmoil.html']]],
+['tesla','money','Dec 7','Tesla and SpaceX call off merger','Elon Musk’s two companies stopped talks about combining because they couldn’t agree on what each was worth. Tesla stock fell more than 10% at one point.',['musk','spacex','wallst'],[['CNBC','https://www.cnbc.com/2026/12/07/spacex-and-tesla-terminate-merger-talks.html'],['TechCrunch','https://techcrunch.com/2026/12/07/tesla-spacex-call-off-merger-over-disagreements-on-valuation/']]],
+['trumpacc','money','Dec 7','SpaceX shares for kids’ accounts','Musk says SpaceX shares could be offered in “Trump Accounts”, the government-backed savings accounts for children, within a week.',['musk','spacex','trump'],[['CNBC','https://www.cnbc.com/2026/12/07/spacex-shares-trump-accounts.html']]],
+['buffett','culture','Dec 1','Warren Buffett dies at 96','The “Oracle of Omaha”, seen by many as the greatest investor ever, died. He built Berkshire Hathaway and gave away billions, much of it to the Gates Foundation.',['wallst','obits'],[['Axios','https://www.axios.com/2026/12/01/warren-buffett-dies-berkshire-hathaway-obitutary']]],
+['lilly','money','Dec 7','New weight-loss drug beats Zepbound','Eli Lilly’s next drug, retatrutide, helped people lose more weight than its own hit drug Zepbound in a head-to-head trial.',['medicine'],[['CNBC','https://www.cnbc.com/2026/12/07/eli-lilly-retatrutide-zepbound-trial.html']]],
+['mercedes','europe','Dec 7','Mercedes workers agree to work more for the same pay','To keep German factories open, Mercedes staff accepted longer hours without extra pay, a sign of how hard times are for German carmakers.',['germany'],[['CNBC','https://www.cnbc.com/2026/12/07/mercedes-mbg-deal-autos-germany-volkswagen.html']]],
+['hearing','tech','Dec 3','Nvidia’s boss grilled by Congress','CEO Jensen Huang admitted an affair with a former executive of Megaspeed, a firm suspected of spying, and was asked how banned Nvidia chips ended up in a Shanghai data center. He often said he couldn’t remember.',['nvidiah','chips','china','congress','spying'],[['NPR','https://www.npr.org/2026/12/03/nx-s1-6062183/takeaways-nvidia-jensen-huang-senate-testimony'],['NBC News','https://www.nbcnews.com/business/corporations/6-takeaways-senate-nvidia-jensen-huang-rcna612666']]],
+['teter','tech','Dec 7–8','Nvidia’s lawyer contradicts the official timeline','A released transcript shows Nvidia’s top lawyer saying the company blocked sales to Megaspeed in October 2025, not June as the government said, and describing how he learned of the affair.',['nvidiah','congress'],[['BBC','https://www.bbc.co.uk/news/articles/cqpv9xw7dg8zo'],['CNBC','https://www.cnbc.com/2026/12/07/nvidia-tim-teter-congress-jensen-huang.html']]],
+['amd','tech','Dec 7','AMD under scrutiny over China','After Nvidia, lawmakers are looking at rival chipmaker AMD’s sales to China. Analysts say its situation is different.',['chips','china'],[['CNBC','https://www.cnbc.com/2026/12/07/amd-china-export-controls-nvidia.html']]],
+['slotkin','tech','Dec 7','Senator calls for an AI pause','Sen. Elissa Slotkin wants to pause the most powerful AI development, new data centers, and top chip sales to China, so Congress can write rules first. Most of her party hasn’t backed it.',['ai','chips','datacenters','congress'],[['Yahoo News','https://www.yahoo.com/news/politics/articles/exclusive-slotkin-calls-pause-advanced-110000140.html']]],
+['openai','tech','Dec 7','OpenAI says government wants closer ties','OpenAI’s boss said the US government wants AI companies to work more closely with it because of security risks.',['ai'],[['BBC','https://www.bbc.co.uk/news/articles/c60mdjxzvrero']]],
+['mi6','tech','Dec 5','MI6 chief warns about AI','Blaise Metreweli, head of Britain’s spy agency, told the Doha Forum that AI brings “potentially catastrophic” risks, such as making it easier to build chemical or biological weapons, and that a period of serious cyber disruption lies ahead. She called for crisis hotlines with China.',['ai','hacks'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/5/uk-spy-chief-urges-leaders-to-act-now-to-contain-risks-posed-by-ai'],['AP via SecurityWeek','https://www.securityweek.com/british-spy-chief-warns-of-ais-catastrophic-risks-and-cyber-disruption-ahead/']]],
+['brazil','world','Dec 8','Brazil wants to tax Big Tech','Brazil proposed a new tax on large technology companies.',[],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/8/brazil-proposes-tax-on-big-tech-companies']]],
+['statehack','tech','Dec 8','US State Department payment system hacked','A payment system at the State Department was hacked and shut down, NBC reported.',['hacks'],[['CNBC','https://www.cnbc.com/2026/12/08/state-department-cybersecurity-hack.html']]],
+['woolworths','tech','Dec 8','Woolworths websites knocked offline','The retail giant’s websites went down after a new suspected cyberattack.',['hacks'],[['BBC','https://www.bbc.co.uk/news/articles/ckn90q9y3geyo']]],
+['saports','world','Dec 7','South Africa’s ports disrupted','A cyber threat caused fresh disruption at South Africa’s ports.',['hacks'],[['BBC','https://www.bbc.co.uk/news/articles/c3y0x1q0yl8go']]],
+['chinaweapon','china','Dec 2–7','China tested a weapon in space','A Chinese satellite fired an interceptor at a missile in an October test, US officials say. A top US admiral called it “brazen”. China says it opposes weapons in space.',['china','space'],[['CNBC','https://www.cnbc.com/2026/12/07/space-weapons-china-test-orbit.html'],['Defense Post','https://thedefensepost.com/2026/12/05/china-fired-space-based-interceptor-at-missile-in-october-test-report/']]],
+['astro','china','Dec 8','China flies its first foreign astronaut','China launched a mission with a foreign astronaut on board and may invite partners to the Moon next.',['china','space'],[['CNBC','https://www.cnbc.com/2026/12/08/china-us-space-diplomacy-moon.html']]],
+['chinatrade','china','Dec 8','China is buying more from abroad','China’s imports grew at their fastest pace in five years in November, beating exports for a second month.',['china'],[['CNBC','https://www.cnbc.com/2026/12/08/china-trade-november-export-import.html']]],
+['ausspy','china','Dec 8','Australia charges man over spying for China','Police say he hired a private investigator to gather information for China.',['china','spying'],[['CNBC','https://www.cnbc.com/2026/12/08/australian-china-foreign-interference.html']]],
+['roman','science','Dec 7','NASA’s new telescope sends first pictures','The Nancy Grace Roman Space Telescope released its first images of the universe.',['space'],[['BBC','https://www.bbc.co.uk/news/articles/cq782zn2p104o']]],
+['afd','europe','Dec 8','Far right takes power in a German state','AfD’s Ulrich Siegmund was elected premier of Saxony-Anhalt on a second vote, with more votes than his party has seats. It is the first time since World War II that the far right leads a German state.',['germany'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/8/far-right-afds-ulrich-siegmund-elected-premier-in-germanys-saxony-anhalt'],['BBC','https://www.bbc.co.uk/news/articles/cj5y177legd0o']]],
+['ukrtalks','europe','Dec 7','No Ukraine peace talks before 2027','The Kremlin says no new three-way talks are planned this year. Ukraine and Western envoys say they are ready and want Russia to set a date.',['ukraine','russia'],[['Ukrainska Pravda','https://www.pravda.com.ua/eng/news/2026/12/07/8066449/']]],
+['kyivmall','europe','Dec 3','Russian strike hits Kyiv shopping mall','A Russian strike on a shopping mall in Kyiv killed four people, and one more person died elsewhere in the city. It was the third day in a row of daytime attacks on the capital.',['ukraine','russia'],[['Kyiv Independent','https://kyivindependent.com/russia-strikes-shopping-center-in-kyiv-at-least-4-dead-12-injured/'],['AP via OPB','https://www.opb.org/article/2026/12/03/russia-strikes-a-mall-and-other-sites-across-ukraine-killing-5-civilians-officials-say/']]],
+['unchief','world','Dec 8','UN still can’t pick its next leader','The Security Council is planning a record 11th vote to choose the new UN Secretary-General.',['un'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/8/un-security-council-plans-record-11th-poll-to-agree-on-new-un-chief']]],
+['papua','world','Dec 8','Thousands evacuated in Indonesia’s Papua','More than 3,600 people were moved out of a riot-hit city after violence that left dozens dead.',[],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/8/indonesia-evacuates-more-than-3600-from-riot-hit-city-in-papua']]],
+['pakindia','world','Dec 7','Pakistan blames India for mine attack','Pakistan accused India’s spy agency of planning an attack on a copper mine.',['pakistan','india','spying'],[['BBC','https://www.bbc.co.uk/news/articles/c60rkxvdvp54o']]],
+['pakafg','world','Dec 8','Pakistani strike kills Afghan soldiers','Afghanistan says at least three of its soldiers were killed in a Pakistani strike.',['pakistan'],[['Al Jazeera','https://www.aljazeera.com/video/newsfeed/2026/12/8/afghanistan-says-at-least-three-soldiers-killed-in-pakistani-strike']]],
+['ebola','science','Dec 7','Nigeria declared free of Ebola','No new cases for 42 days, so the outbreak is officially over.',['viruses'],[['BBC','https://www.bbc.co.uk/news/articles/c8e39dwndrelo']]],
+['nipah','science','Dec 8','Deadly virus suspected in India','At least four people died in Telangana from what officials think is Nipah virus, rare but very dangerous.',['viruses','india'],[['Anadolu briefing','https://aa.com.tr/en/world/morning-briefing-dec-8-2026/4151315']]],
+['mh370','science','Dec 7','Search for MH370 starts again','Twelve years after the plane vanished, a new search has begun. Families still hope for answers.',[],[['BBC','https://www.bbc.co.uk/news/articles/cmz9d05ypvzqo']]],
+['tornado','science','Dec 6','Tornadoes hit the southern US','More than 70 tornadoes struck the South over a weekend. The worst, in Siloam Springs, Arkansas, injured dozens of people, and towns in Alabama and Georgia were also badly damaged.',['weather'],[['AccuWeather','https://accuweather.com/en/severe-weather/more-than-70-tornadoes-confirmed-from-outbreak-as-arkansas-ef3-leaves-36-injured/1969793'],['AP via WABE','https://www.wabe.org/swaths-of-the-south-picking-up-the-pieces-after-violent-storms-destroy-homes-and-businesses/']]],
+['notre','culture','Dec 7','New windows for Notre-Dame','Notre-Dame Cathedral in Paris unveiled new stained-glass windows.',[],[['BBC','https://www.bbc.co.uk/news/articles/cmd71jr7p5qzo']]],
+['codetalker','culture','Dec 7','One of the last Navajo Code Talkers dies','Code Talkers used the Navajo language as an unbreakable code for the US in World War II.',['obits'],[['BBC','https://www.bbc.co.uk/news/articles/cqvg20m43ld3o']]],
+['letterboxd','culture','Dec 7','New York Times buys Letterboxd','The newspaper is buying the popular app where people log and review films.',[],[['CNBC','https://www.cnbc.com/2026/12/07/new-york-times-letterboxd-acquisition.html']]],
+['jordan','culture','Dec 7','Michael Jordan gives $20 million','The basketball legend donated to a fund that supports former NBA players.',[],[['CNBC','https://www.cnbc.com/2026/12/07/michael-jordan-donates-20-million-to-nba-players-legacy-fund-.html']]],
+['fedhike','money','Dec 9','The Fed raises interest rates','As expected, the Federal Reserve raised its key rate by a quarter point to 4.00–4.25%, its second hike this year. It also hinted at more hikes in 2027, even though Trump wants cuts.',['rates','trump'],[['Central Banking','https://www.centralbanking.com/central-banks/monetary-policy/monetary-policy-decisions/7978186/fed-delivers-25bp-hike-at-final-meeting-of-2026'],['Schwab','https://www.schwab.com/learn/story/fomc-meeting']]],
+['cbsplit','money','Dec 17–18','Europe and Japan raise rates too','The European Central Bank raised its rate to 2.75% and the Bank of Japan to 1.5%, its highest since 1995. The Bank of England held steady.',['rates'],[['BNN Bloomberg','https://www.bnnbloomberg.ca/business/economics/2026/12/18/global-central-banks-enter-2027-at-different-hike-speeds/']]],
+['btcyear','money','Dec 22','Bitcoin heads for its worst year since 2022','Bitcoin traded around $45,000, down about 49% since January.',['bitcoinh'],[['Fortune','https://fortune.com/article/price-of-bitcoin-12-22-2026/'],['EconoTimes','https://econotimes.com/Bitcoin-s-2026-Loss-Reaches-48-6-as-December-Decline-Deepens-1788808']]],
+['stopgap','uspol','Dec 11–12','Shutdown avoided at the last minute','Hours before the deadline, the Senate passed a stopgap bill 82–14. It keeps most of the government funded until March 19. Trump signed it the next day.',['congress','trump'],[['NPR','https://www.npr.org/2026/12/12/nx-s1-6073177/senate-passes-stopgap-bill-narrowly-averting-government-shutdown'],['Government Executive','https://www.govexec.com/management/2026/12/stopgap-funding-bill-avert-government-shutdown-clears-early-senate-vote/417736/']]],
+['epstein','uspol','Dec 17','Congress overrides Trump’s veto on Epstein files','Trump vetoed a bill to release more Jeffrey Epstein records. Within 12 hours Congress overrode him, 415–5 in the House and 98–1 in the Senate. It was the first override of his second term.',['congress','trump'],[['ITV News','https://www.itv.com/news/2026-12-17/epstein-records-bill-becomes-law-as-congress-overrides-trumps-veto'],['WTTW / AP','https://news.wttw.com/2026/12/17/epstein-records-bill-becomes-law-united-congress-swiftly-overrides-trump-s-veto']]],
+['ndaa','uspol','Dec 21','Democrats block the defense budget over Iran','Senate Democrats stopped the yearly $1 trillion defense bill, 56 votes to the 60 needed, to force limits on Trump’s power to fight Iran. It now likely waits for the new Congress in January.',['congress','iranwar','trump','usmil'],[['CBS News','https://www.cbsnews.com/news/senate-democrats-ndaa-iran/'],['Washington Times','https://washingtontimes.com/news/2026/dec/21/trump-says-democrats-gave-iran-hope-certificate-blocking-annual']]],
+['lutnickhearing','uspol','Dec 17','Lutnick grilled over chips reaching China','The Commerce Secretary faced over three hours of angry questions from both parties. He blamed the Treasury-led China team and said Nvidia’s CEO should be investigated.',['congress','chips','nvidiah','china'],[['OPB / NPR','https://www.opb.org/article/2026/12/17/5-takeaways-from-commerce-secretary-lutnicks-senate-testimony/'],['Roll Call','https://rollcall.com/2026/12/17/senators-drill-in-on-lutnick-over-nvidia-chip-smuggling']]],
+['chipact','tech','Dec 21','New law to stop AI chips reaching China','Both chambers passed the Export Controls Modernization Act without a single no vote, 331–0 in the House. It writes limits on AI chip sales to China into law. China threatened to hit back; Trump hasn’t said if he’ll sign.',['chips','china','congress','nvidiah'],[['ABC7 / AP','https://abc7.com/story/house-unanimously-passes-chip-export-control-package-nvidia-smuggling-hearings/20187527/'],['Inquirer','https://www.inquirer.com/news/nation-world/house-unanimous-vote-export-control-advanced-computer-chips-nvidia-huang-lutnick-trump-20261221.html']]],
+['pmvote','mideast','Dec 10','Eisenkot becomes prime minister','The Knesset approved his government 58–50, with eight votes from the Arab party Ra’am. He was sworn in the same day, ending Netanyahu’s time in office.',['israel','eisenkoth'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/10/israels-gadi-eisenkot-wins-confidence-vote-ousting-netanyahu-as-pm']]],
+['maralago','mideast','Dec 22','Eisenkot meets Trump: no new Iran strikes for now','At Mar-a-Lago, Trump said he has no immediate plan for new strikes on Iran. The two agreed to stop Iran from building chemical weapons but did not agree on next steps in talks.',['trump','eisenkoth','iranwar'],[['Axios','https://www.axios.com/2026/12/23/eisenkot-trump-meeting-iran-strikes'],['ABC News','https://abcnews.com/Politics/trump-face-face-meeting-new-israeli-pm-eisenkot/story?id=139093403']]],
+['tankers','mideast','Dec 13','Iran claims tankers hit mines in Hormuz','Iran’s Revolutionary Guard said five oil tankers hit mines and caught fire in the Strait of Hormuz. The US military called that false and says the main shipping lanes are clear. Iran has made more claims like this since, and none has been confirmed.',['iranwar','hormuz','oil'],[['CNBC','https://www.cnbc.com/2026/12/13/iran-strait-of-hormuz-tankers-mine-strikes.html'],['Al Jazeera live','https://www.aljazeera.com/news/liveblog/2026/12/25/iran-war-live-us-says-iran-lying-about-tankers-hitting-mines-in-hormuz']]],
+['g20miami','europe','Dec 14–15','G20 summit in Miami leaves out Ukraine','World leaders met in Miami without Ukraine. The final statement did not mention the war, and Brazil refused to sign it. Putin joined by video.',['trump','ukraine','russia'],[['Kyiv Post','https://www.kyivpost.com/post/92950'],['Vanderbilt Report','https://vanderbiltreport.com/g20-summit-miami-ukraine-ceasefire-prisoner-swap/']]],
+['swap','europe','Dec 15–18','Biggest prisoner swap of the war, and a Christmas truce','Russia and Ukraine began exchanging about 1,700 prisoners each. Trump says both sides agreed to short holiday ceasefires, starting December 24–26. Reports differ on the exact dates.',['ukraine','russia','trump'],[['Kyiv Post','https://www.kyivpost.com/post/92950'],['AOL / Reuters','https://www.aol.co.uk/articles/russia-ukraine-exchange-more-3-132953000.html']]],
+['starship','science','Dec 20','Fuel leak stops Starship launch','A significant leak in ground equipment halted the countdown for SpaceX’s giant rocket. If it could not fly by December 22, SpaceX said it would wait until January.',['spacex','space','musk'],[['Scripps / AP','https://www.scrippsnews.com/science-and-tech/space/fuel-leak-halts-launch-countdown-for-spacexs-super-sized-starship']]],
+['galleri','science','Dec 15','First blood test for many cancers approved','The FDA approved Galleri, a blood test that looks for dozens of cancers in adults over 50. In a UK trial it found about one in three cancers, so it adds to normal screening rather than replacing it.',['medicine'],[['Healio','https://www.healio.com/news/hematology-oncology/20261215/galleri-wins-landmark-fda-approval-as-first-multicancer-blood-test-for-adults-over-50']]],
+['storm','science','Dec 22–24','Winter storm hits Christmas travel','A storm knocked out power around Seattle and was forecast to bring strong wind and rain from Philadelphia to Maine on Christmas Eve, threatening flights.',['weather'],[['AP via Washington Times','https://www.washingtontimes.com/news/2026/dec/22/storms-threaten-snarl-holiday-travel-seattle-faces-lingering-power/'],['ABC News','https://abcnews.com/US/winter-storm-brings-travel-chaos-pacific-northwest-set/story?id=139086740']]],
+['eastwood','culture','Dec 22','Clint Eastwood dies at 96','The Western star and Oscar-winning director of Unforgiven died peacefully at his ranch in California.',['obits'],[['OPB / AP','https://opb.org/article/2026/12/22/clint-eastwood-iconic-movie-star-and-oscar-winning-director-dies-at-96']]],
+['valli','culture','Dec 20','Frankie Valli dies at 92','The Four Seasons singer, famous for his falsetto and the inspiration for the musical Jersey Boys, died surrounded by family.',['obits'],[['Inquirer','https://www.inquirer.com/entertainment/music/frankie-valli-four-seasons-obituary-20261221.html']]],
+['kimxi','china','Dec 1–2','Kim Jong Un’s first state visit to China','North Korea’s leader got a lavish welcome in Beijing and called ties with China his “first strategic task”. Neither side mentioned North Korea’s nuclear weapons. Experts think China could help restart his talks with Trump.',['china'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/1/north-korean-leader-kim-travels-to-china-for-first-state-visit']]],
+['kharkiv','europe','Dec 2','Russian missile hits Kharkiv bus station','A Russian strike on the main bus station in Kharkiv, Ukraine’s second-biggest city, killed six people during the morning rush hour and damaged more than 20 buses.',['ukraine','russia'],[['Kyiv Independent','https://kyivindependent.com/russian-missile-strike-on-kharkiv-bus-station-kills-6-injures-13/'],['Euronews','https://www.euronews.com/2026/12/02/russian-strike-on-bus-station-in-ukraines-kharkiv-kills-at-least-six-mayor-says']]],
+['turkeyf35','world','Dec 1','Trump: Turkey will drop Russian missiles to get US jets','Trump says Turkey agreed to give up its Russian S-400 air defence system so it can buy American F-35 fighter jets. US law blocks the sale until Turkey no longer has the Russian system, and no handover has been confirmed.',['trump','russia'],[['Al Jazeera','https://aljazeera.com/news/2026/12/1/trump-says-turkiye-will-give-up-russian-defense-system-and-get-f-35s']]],
+['uaesudan','world','Dec 2','UAE quits the group trying to end Sudan’s war','The United Arab Emirates left the four-country group working on peace in Sudan after its ceasefire plan was turned down. Sudan, which accuses the UAE of taking sides, welcomed the move. The US wants a 60- to 90-day truce.',['rubio'],[['Defense Post','https://thedefensepost.com/2026/12/02/uae-withdraws-mediation-sudan/'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/3/sudan-welcomes-uaes-quad-exit-calls-for-end-to-interference-in-affairs']]],
+['rubionato','europe','Dec 2–4','Rubio tells NATO: Russia isn’t serious about peace','At a NATO meeting in Brussels, US Secretary of State Marco Rubio told allies that Russia is taking part in talks but isn’t serious about a deal, according to people who heard him. That is gloomier than what the White House told Congress.',['ukraine','russia','rubio'],[['NV','https://english.nv.ua/nation/russia-isn-t-serious-about-peace-with-ukraine-rubio-50665029.html']]],
+['schumer','uspol','Dec 1','Schumer survives a challenge to stay Democratic leader','Senate Democrats kept Chuck Schumer as their leader, 38–12, over Chris Van Hollen, in the first contested vote for the job since 1994. Democrats take control of the Senate in January.',['congress'],[['AP via WABE','https://www.wabe.org/schumer-is-reelected-democratic-leader/']]],
+['houthi','mideast','Dec 1','Houthi missiles kill 60 Yemeni soldiers','Yemen’s Houthi rebels fired missiles at government soldiers based just inside Saudi Arabia, killing 60, Yemeni military sources told AFP. Two days later, debris from a Houthi missile hurt four people in Riyadh.',[],[['Al-Monitor / AFP','https://www.al-monitor.com/originals/2026/12/houthi-strike-kills-60-yemeni-soldiers-across-saudi-border'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/3/four-hurt-in-saudi-arabia-as-debris-from-houthi-missile-hits-riyadh-tower']]],
+['gansu','china','Dec 14','Earthquake kills 62 in northwest China','A magnitude 5.8 quake hit a poor, hilly part of Gansu province before dawn, killing at least 62 people and damaging more than 6,000 homes. Snow and landslides slowed the rescue.',['china'],[['Ahram / AP','https://english.ahram.org.eg/News/585903.aspx']]],
+['venezuela','world','Dec 14','Venezuela pardons more than 1,000 people','Acting president Delcy Rodríguez announced the biggest pardon in the country’s history, mostly for people charged over political violence, and releases began within hours. Rubio welcomed it; rights groups say many political prisoners are still held.',['rubio'],[['Al Jazeera','https://aljazeera.com/news/2026/12/15/delcy-rodriguez-announces-venezuelas-largest-presidential-pardon']]],
+['aisuit','tech','Dec 16','Four states sue AI companies over “catastrophic” risks','Kentucky, New Hampshire, New Mexico and Rhode Island sued OpenAI, Google, Meta, Anthropic, SpaceX and four Chinese AI firms. They want independent safety checks before the most powerful AI models are released.',['ai','spacex','china'],[['NPR via OPB','https://opb.org/article/2026/12/16/states-sue-openai-meta-anthropic-and-chinese-ai-firms-over-safety']]],
+['zelensky','europe','Dec 15','Zelensky offers to step down for peace','Ukraine’s president said he would resign right away, and never run again, if Russia ended the war and Ukraine got security guarantees. Trump said he should hold elections even during the war.',['ukraine','russia','trump'],[['Al Jazeera','https://aljazeera.com/news/2026/12/16/zelenskyy-offers-to-step-down-what-will-it-take-to-end-russia-ukraine-war']]],
+['kerch','europe','Dec 18–20','Ukraine hits the bridge to Crimea','Ukraine struck the bridge linking Russia to occupied Crimea twice in three days. Ukraine says the rail section can no longer be used, and traffic across the bridge stopped.',['ukraine','russia'],[['Al Jazeera','https://aljazeera.com/news/2026/12/18/ukraine-strikes-key-bridge-that-connects-russia-with-crimea'],['Meduza','https://meduza.io/en/feature/2026/12/21/ukrainian-strikes-bring-traffic-across-the-crimean-bridge-to-a-complete-halt-with-both-road-and-rail-links-now-out-of-service']]],
+['undof','mideast','Dec 16','Israeli shell kills four UN peacekeepers in Syria','An Israeli artillery round hit a UN post in southern Syria, killing four peacekeepers from Nepal. Israel says the shell went off course. Prime Minister Eisenkot ordered an inquiry, and the UN opened its own.',['israel','eisenkoth','un'],[['Al Jazeera','https://aljazeera.com/news/2026/12/16/israeli-strike-kills-four-un-peacekeepers-in-syria-what-we-know']]],
+['duterte','world','Dec 17','Philippine vice president Sara Duterte removed from office','The Senate found her guilty of having unexplained wealth, 15–4, removing her from office and banning her from politics for life. That ends her plan to run for president in 2028.',[],[['CP24 / AP','https://www.cp24.com/news/world/2026/12/17/philippine-senators-find-sara-duterte-guilty-of-having-unexplained-wealth-after-impeachment-trial/']]],
+['peru1','science','Dec 16–17','Deadly landslide in Peru’s Andes','Heavy rain set off a landslide in the Huancavelica region, killing at least 13 people. Peru is under a state of emergency as El Niño brings extreme weather.',['weather'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/17/landslide-in-perus-andean-region-kills-at-least-13']]],
+['kenyaebola','science','Dec 23','Kenya declares its Ebola outbreak over','After 42 days without a new case, Kenya’s outbreak is officially finished. The WHO praised the work but urged people to stay alert.',['viruses'],[['CP24 / AP','https://www.cp24.com/news/world/2026/12/23/kenya-declares-end-of-ebola-outbreak-after-42-day-countdown/'],['Anadolu','https://aa.com.tr/en/africa/kenya-declares-end-to-ebola-outbreak-after-42-days/4168243']]],
+['bethlehem','mideast','Dec 24','Christmas Eve in Bethlehem','Hundreds of Palestinians gathered in Manger Square for Christmas Eve, but checkpoints and hard times kept many people away.',['israel'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/24/hundreds-of-palestinians-gather-in-bethlehem-for-christmas-eve-celebrations']]],
+['gendron','uspol','Dec 21','Buffalo supermarket shooter guilty of hate crimes','A federal jury convicted Payton Gendron on all 27 counts for killing 10 Black people at a Buffalo supermarket in 2022. In January the same jury will choose between life in prison and the death penalty.',['courts'],[['CP24 / AP','https://cp24.com/news/world/2026/12/21/guilty-verdict-in-hate-crime-killing-of-black-people-at-a-new-york-supermarket-may-lead-to-execution']]],
+['peru2','science','Dec 21–22','Second deadly landslide in Peru in a week','A landslide in the Puno region swept buses and cars into a river, killing at least 23 people, including five children, and cutting the highway to the Amazon.',['weather'],[['Al Jazeera','https://aljazeera.com/news/2026/12/22/at-least-23-killed-after-a-landslide-in-peru-sweeps-vehicles-into-a-river']]],
+['iraqstrike','mideast','Dec 21','Drone strike in Iraq kills Iranian advisers','A strike on a car in southern Iraq killed three Iranians and an Iraqi militia commander. Iran blames the US. US officials told Axios American forces did it, but the military hasn’t commented.',['iranwar','usmil'],[['CP24 / AP','https://cp24.com/news/world/2026/12/22/iran-blames-us-for-a-rare-drone-strike-in-iraq-that-killed-3-iranians-and-an-iraqi']]],
+['ukrxmas','europe','Dec 23','Deadly Russian strikes just before the Christmas truce','Hours before the first 48-hour holiday ceasefire began, Russian missiles hit Kyiv, Zaporizhzhia and other cities, killing at least 10 people; some reports say 20. Zelensky offered to extend the truce.',['ukraine','russia'],[['CP24 / AP','https://www.cp24.com/news/world/2026/12/23/russian-missile-barrages-kill-civilians-in-ukrainian-cities-on-eve-of-christmas-ceasefire/'],['CBS News','https://cbsnews.com/news/russia-ukraine-kill-before-christmas-ceasefire']]],
+['starcatch','science','Dec 21–22','SpaceX catches both halves of Starship','For the first time, the launch tower caught the giant booster minutes after liftoff and the Starship itself a day later: the first full recovery of an orbital rocket. Musk says both will fly again.',['spacex','space','musk'],[['TechCrunch','https://techcrunch.com/2026/12/22/spacex-recovered-starship-and-its-booster-together-for-the-first-time/']]],
+['pollard','world','Dec 22–23','Catherine Pollard becomes interim UN chief','With world powers unable to agree on a new Secretary-General, the UN appointed Guyanese diplomat Catherine Pollard as caretaker for January and February. She is the first woman to lead the UN.',['un'],[['Al Jazeera','https://aljazeera.com/news/2026/12/22/who-is-catherine-pollard-the-interim-un-chief-and-what-happens-next'],['Euronews','https://euronews.com/2026/12/23/un-appoints-catherine-pollard-as-interim-secretary-general']]],
+['beirut','mideast','Dec 21–23','Ex-prime minister charged over the Beirut port blast','A judge charged more than 50 people, including former prime minister Hassan Diab, over the 2020 explosion that devastated Beirut. He found a chain of mistakes rather than a plot.',[],[['Al Jazeera','https://aljazeera.com/news/2026/12/23/lebanons-ex-pm-among-more-than-50-accused-of-murder-over-beirut-blast']]],
+['hormuz2','mideast','Dec 21','Two more ships attacked in Hormuz','Iran has stepped up attacks on ships that don’t use its approved routes, calling it a response to the US blockade of its ports. Its foreign minister said Iran won’t “kneel before the enemy”.',['hormuz','iranwar'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/21/two-more-ships-attacked-in-hormuz-as-iran-remains-defiant']]],
+];
+const E=[
+['turkeyf35','g20miami','Trump repeated the jet promise to Erdogan at the G20.'],
+['kharkiv','kyivmall','Two days of deadly Russian strikes on Ukrainian cities.'],
+['rubionato','ukrtalks','Both point to peace talks going nowhere.'],
+['schumer','ndaa','Schumer’s Senate Democrats blocked the defense bill.'],
+['houthi','hezbollah','Two Iran-backed armed groups stepping up pressure.'],
+['aisuit','mi6','Both warn AI could bring “catastrophic” risks.'],
+['aisuit','slotkin','Both want limits before the most powerful AI is released.'],
+['zelensky','swap','Peace offers in the same week as the big prisoner swap.'],
+['kerch','ukrxmas','Strikes from both sides right up to the truce.'],
+['ukrxmas','swap','The holiday truce agreed during the swap began right after these strikes.'],
+['undof','syria','Syria’s south is still a dangerous place.'],
+['pollard','unchief','After a record run of failed votes, a caretaker takes over.'],
+['kenyaebola','ebola','Two African countries ended Ebola outbreaks this month.'],
+['peru1','peru2','Two deadly landslides in a week, both blamed on El Niño rains.'],
+['iraqstrike','maralago','A day before Trump said no new strikes on Iran were planned.'],
+['hormuz2','tankers','Iran’s pressure on shipping keeps going.'],
+['starcatch','starship','Soon after a leak stopped the countdown, the flight worked.'],
+['beirut','hezbollah','Lebanon again: the blast indictment did not blame Hezbollah.'],
+['iranwar','hormuz','Iran closed the strait in answer to the war.'],
+['iranwar','oil','The war choked the main oil route, pushing prices up.'],
+['oil','rates','Expensive oil keeps prices rising, so central banks raise rates.'],
+['israel','iranwar','Israel struck Iran together with the US when the war began.'],
+['eisenkoth','israel','He wants to become Israel’s next prime minister.'],
+['vance','iranwar','Vance is the US contact Iran still says it will talk to.'],
+['spacex','space','SpaceX is America’s biggest space company.'],
+['musk','spacex','Musk founded and runs SpaceX.'],
+['nvidiah','chips','Nvidia makes the most wanted AI chips.'],
+['chips','ai','AI is built on these chips.'],
+['datacenters','ai','AI runs in data centers.'],
+['russia','ukraine','Russia invaded Ukraine in 2022.'],
+['f16','lng','Both happened in the same narrow waterway in the same week.'],
+['lng','irantalks','Ships are still being hit while talks are stuck.'],
+['irantalks','f16','Iran pointed to the friendly-fire finding to deny it shot the jet down.'],
+['navy','f16','Both show the strain on US forces in the Gulf.'],
+['fed','btc','Higher interest rates usually hurt risky bets like crypto.'],
+['fed','rba','Two central banks fighting high prices; Australia chose to pause.'],
+['trading','btc','Crypto already trades around the clock; stocks are moving the same way.'],
+['shutdown','troops','The Pentagon’s plan if the money runs out.'],
+['troops','ukrtalks','Stopping US aid would weaken Ukraine’s hand in peace talks.'],
+['g20','unchief','The UN is left off the G20 list while it struggles to pick a leader.'],
+['g20','saports','South Africa, hit by the port cyber threat, is also left off the G20 list.'],
+['kyivmall','ukrtalks','Russia keeps striking cities while talks stall.'],
+['hearing','teter','Same hearing: the lawyer’s timeline contradicts the government’s.'],
+['hearing','slotkin','Slotkin’s plan came right after the hearing, citing chips leaking to China.'],
+['hearing','amd','After Nvidia, lawmakers turned to other chipmakers.'],
+['hearing','lutnick','The Commerce Department enforces chip export rules; senators want its boss to answer questions.'],
+['slotkin','permit','Slotkin wants to pause new data centers; the new law makes them faster to build.'],
+['slotkin','openai','Both are about how much control government should have over powerful AI.'],
+['mi6','openai','Spy chiefs and AI companies are worried about the same security risks.'],
+['mi6','statehack','A warning about cyber threats, and a real hack a few days later.'],
+['chinaweapon','astro','China is pushing in space on both military and friendly fronts.'],
+['eisenkot','utj','Talks with this party failed before the deadline, leaving the coalition very tight.'],
+['hezbollah','eisenkot','Trouble on Israel’s northern border awaits any new government.'],
+['afd','mercedes','Both from Germany: factory jobs under pressure as the far right gains power.'],
+['kennedy','tiktok','Settlement money and the Kennedy Center closure are both part of Trump’s DC plans.'],
+['ebola','nipah','Two dangerous virus outbreaks: one ending, one starting.'],
+['fed','fedhike','The expected hike happened, and more may follow in 2027.'],
+['fedhike','cbsplit','Other big central banks raised rates the same month, except Britain’s.'],
+['btc','btcyear','The slide went on: bitcoin is heading for its worst year since 2022.'],
+['fedhike','btcyear','Higher interest rates usually hurt risky bets like crypto.'],
+['shutdown','stopgap','Solved for now: Congress passed a stopgap hours before the deadline.'],
+['troops','stopgap','With no shutdown, the troop pullout and aid cut did not happen.'],
+['ndaa','stopgap','Another must-pass bill, this one blocked over the Iran war.'],
+['epstein','ndaa','Congress pushed back on Trump twice in one week.'],
+['eisenkot','pmvote','He won the vote and became prime minister.'],
+['utj','pmvote','Even without that party, the coalition squeezed through 58 to 50.'],
+['pmvote','maralago','Twelve days into the job, his first meeting with Trump.'],
+['maralago','tankers','No new strikes planned, even as Iran claims new hits on ships.'],
+['irantalks','tankers','Iran says the strait reopens only if the US ends the war.'],
+['lng','tankers','Claims of ships hit near the strait kept coming through December.'],
+['lutnick','lutnickhearing','He did show up, and was grilled for three hours.'],
+['hearing','lutnickhearing','Lutnick said Huang should be investigated.'],
+['teter','lutnickhearing','Senators asked Nvidia’s lawyer to come and testify next.'],
+['hearing','chipact','The hearings led straight to a new law on chip sales.'],
+['slotkin','chipact','Part of what she asked for: tighter limits on chip sales to China.'],
+['lutnickhearing','chipact','The new law takes chip rules out of the Commerce Department’s hands.'],
+['g20','g20miami','The summit went ahead without Ukraine, South Africa or the UN.'],
+['g20miami','swap','Trump announced the prisoner swap and holiday truce at the summit.'],
+['ukrtalks','swap','Peace talks stalled, but a humanitarian deal went ahead.'],
+['kyivmall','swap','After weeks of strikes, a short holiday truce.'],
+['buffett','eastwood','Two American icons who both died at 96 this month.'],
+['eastwood','valli','Two entertainment legends died two days apart.']
+];
+const WHY={
+'kimxi|china':'Kim’s first state visit to Beijing.',
+'gansu|china':'The quake struck northwest China.',
+'aisuit|china':'Four Chinese AI firms are among those sued.',
+'aisuit|spacex':'SpaceX is one of the companies sued.',
+'aisuit|ai':'States want safety checks on the most powerful AI.',
+'turkeyf35|russia':'Turkey would give up its Russian-made S-400 missiles.',
+'turkeyf35|trump':'Trump announced the deal.',
+'uaesudan|rubio':'Rubio urged the UAE to help bring a ceasefire.',
+'venezuela|rubio':'Rubio welcomed the pardons.',
+'rubionato|rubio':'He told NATO allies Russia isn’t serious.',
+'zelensky|trump':'Trump said Zelensky should hold elections.',
+'undof|eisenkoth':'As prime minister, Eisenkot ordered an inquiry.',
+'undof|un':'The dead were UN peacekeepers.',
+'undof|israel':'An Israeli shell hit the UN post.',
+'bethlehem|israel':'Israeli checkpoints kept many people away.',
+'iraqstrike|iranwar':'Iran blames the US for killing its advisers.',
+'iraqstrike|usmil':'US officials say American forces carried it out.',
+'hormuz2|hormuz':'Ships off Iran’s approved routes are being hit.',
+'starcatch|musk':'Musk says both stages will fly again.',
+'pollard|un':'She leads the UN until a new chief is chosen.',
+'kenyaebola|viruses':'An outbreak officially over.',
+'peru1|weather':'El Niño rains set off the landslide.',
+'peru2|weather':'El Niño rains set off the landslide.',
+'gendron|courts':'A federal hate-crime verdict.',
+'schumer|congress':'He will lead the Senate when Democrats take over in January.',
+'fedhike|trump':'The Fed raised rates even though Trump wants cuts.',
+'maralago|iranwar':'Trump says there is no immediate plan for new strikes.',
+'ndaa|iranwar':'Democrats want limits on Trump’s power to fight Iran.',
+'ndaa|trump':'Trump says Democrats gave Iran a “Hope Certificate”.',
+'epstein|trump':'Congress overrode Trump’s veto, a first in his second term.',
+'stopgap|trump':'Trump signed it the next day.',
+'chipact|china':'China promised to hit back if it becomes law.',
+'chipact|nvidiah':'Written after the Nvidia chip-smuggling hearings.',
+'lutnickhearing|nvidiah':'He said Jensen Huang should be investigated.',
+'swap|trump':'Trump announced the deal at the G20.',
+'g20miami|ukraine':'Ukraine was not invited, and the war was left out of the final statement.',
+'g20miami|russia':'Putin joined by video link.',
+'tankers|hormuz':'Iran says ships off its approved routes risk hitting mines.',
+'starship|spacex':'SpaceX’s giant rocket was stopped by a leak.',
+'buffett|obits':'Died December 1, aged 96.',
+'codetalker|obits':'One of the last World War II Code Talkers.',
+'lilly|medicine':'A stronger weight-loss drug.',
+'tornado|weather':'Twisters across the South on December 6.',
+'fed|bitcoinh':'Higher interest rates usually push bitcoin down.',
+'trading|bitcoinh':'Bitcoin already trades around the clock; stocks are catching up.',
+'fed|oil':'Expensive oil is a big reason prices are still rising.',
+'fed|trump':'Trump wants the Fed to cut rates instead.',
+'shutdown|iranwar':'Paying for the Iran blockade is a main sticking point.',
+'spicejet|oil':'Higher fuel costs from the war hurt the airline.',
+'spicejet|iranwar':'The war disrupted routes and costs for airlines.',
+'lng|oil':'Attacks on tankers keep energy prices high.',
+'lng|vance':'Vance says the US is not planning major combat operations.',
+'hearing|spying':'The woman in the affair is a former Megaspeed executive suspected of spying.',
+'hearing|china':'Banned Nvidia chips turned up in a Shanghai data center.',
+'tesla|wallst':'Tesla’s stock fell more than 10% at one point.',
+'hasan|trump':'Trump approved the death sentence in October.',
+'bolton|trump':'Trump’s former adviser turned critic; Trump attacked him after the sentence.',
+'troops|trump':'Trump warned of the pullout if the government shuts down.',
+'troops|ukraine':'Ukraine aid would stop in a shutdown.',
+'g20|ukraine':'Ukraine was left off the invite list.',
+'g20|un':'The UN was left off the invite list.',
+'lutnick|chips':'His department enforces the rules on selling chips to China.',
+'slotkin|datacenters':'She wants to pause building new data centers.',
+'slotkin|chips':'She wants to stop selling top chips to China.',
+'permit|datacenters':'The law speeds up approvals for data centers.',
+'pakindia|spying':'Pakistan blames India’s spy agency.',
+'ausspy|spying':'Police say he hired a private investigator to spy for China.',
+'trumpacc|trump':'The children’s savings accounts carry Trump’s name.',
+'mi6|hacks':'He warned of growing cyber threats.',
+'buffett|wallst':'Wall Street’s most famous investor.',
+'navy|usmil':'Long carrier deployments are taking a heavy toll on sailors.'
+};
+const nodes=[],byId={};
+for(const [id,cat,t,d] of H){const n={id,cat,t,d,hub:1};nodes.push(n);byId[id]=n}
+for(const [id,cat,date,t,s,hubs,src] of S){const n={id,cat,date,t,s,hubs,src,hub:0};nodes.push(n);byId[id]=n}
+// Home country of each news outlet (matched on the start of the source label).
+const SRC_CO=[['Al Jazeera','QA'],['BBC','GB'],['ITV','GB'],['Central Banking','GB'],['AOL / Reuters','GB'],['Euronews','EU'],['Ahram','EG'],['Anadolu','TR'],['Kyiv','UA'],['NV','UA'],['Meduza','LV'],['CP24','CA'],['Ukrainska','UA'],['Japan Times','JP'],['BNN','CA'],['EconoTimes',''],['Vanderbilt',''],['','US']];
+const CN={US:'USA',GB:'UK',QA:'Qatar',EU:'Europe (Euronews is based in Lyon and Brussels)',EG:'Egypt',TR:'Turkey',UA:'Ukraine',JP:'Japan',CA:'Canada',LV:'Latvia'};
+const srcCo=label=>SRC_CO.find(([k])=>label.startsWith(k))[1];
+const flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+// Flag emoji don't render on some systems (Windows shows two letters), so check once.
+const flagOK=(()=>{try{const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});c.canvas.width=c.canvas.height=20;c.font='16px sans-serif';c.fillText('🇺🇸',0,16);const d=c.getImageData(0,0,20,20).data;for(let i=0;i<d.length;i+=4)if(d[i+3]&&Math.abs(d[i]-d[i+1])+Math.abs(d[i+1]-d[i+2])>40)return true}catch(e){}return false})();
+const srcFlag=label=>{const c=srcCo(label);if(!c)return '';const nm=CN[c].split(' (')[0];return `<span class="sf" title="${esc(CN[c])}" aria-label="${esc(nm)}">${flagOK?flag(c):esc(c==='GB'?'UK':c)}</span>`};
+// Dates: a story's day is the LAST day in its date ("Dec 4–7" → Dec 7), as days since 1970.
+// Dates without a year are 2026; write "Jan 3, 2027" style for later years.
+const MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+const dayNum=d=>{const y=+(String(d).match(/\b(20\d\d)\b/)||[0,2026])[1];const ms=[...String(d).matchAll(/([A-Z][a-z]{2})\s*(\d{1,2})|[–-]\s*(\d{1,2})\b/g)];let mo=11,dd=1;
+for(const m of ms){if(m[1]&&MON[m[1]]!=null){mo=MON[m[1]];dd=+m[2]}else if(m[3])dd=+m[3]}return Math.round(Date.UTC(y,mo,dd)/864e5)};
+// Weeks run Monday to Sunday. n.w = 1, 2, 3… from the oldest week.
+const monday=d=>d-((d+3)%7);
+nodes.forEach(n=>{if(!n.hub)n.day=dayNum(n.date)});
+const sDays=nodes.filter(n=>!n.hub).map(n=>n.day),firstDay=Math.min(...sDays),lastDay=Math.max(...sDays);
+const WEEKS=[...new Set(sDays.map(monday))].sort((a,b)=>a-b);
+nodes.forEach(n=>{if(!n.hub)n.w=WEEKS.indexOf(monday(n.day))+1});
+const lastWk=WEEKS.length;
+const fmtD=d=>{const x=new Date(d*864e5);return [x.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'}),x.getUTCDate()]};
+const weekLabel=i=>{const a=Math.max(WEEKS[i-1],firstDay),b=Math.min(WEEKS[i-1]+6,lastDay),[ma,da]=fmtD(a),[mb,db]=fmtD(b);return a===b?`${ma} ${da}`:ma===mb?`${ma} ${da}–${db}`:`${ma} ${da}–${mb} ${db}`};
+const links=[];
+for(const n of nodes)if(!n.hub)for(const h of n.hubs)links.push({source:n.id,target:h,why:WHY[n.id+'|'+h]||'Involves '+byId[h].t+'.',h:1});
+for(const [a,b,w] of E)if(byId[a]&&byId[b])links.push({source:a,target:b,why:w,h:0});
+const nb={};nodes.forEach(n=>nb[n.id]=new Map());
+for(const l of links){nb[l.source].set(l.target,l);nb[l.target].set(l.source,l)}
+nodes.forEach(n=>{n.deg=nb[n.id].size;n.r=n.hub?8+Math.sqrt(n.deg)*2.6:3.6+Math.sqrt(n.deg)*1.1});
+// Age fade: newer = brighter. A story's day is the last day in its date ("Dec 4–7" → 7).
+nodes.forEach(n=>{if(n.hub)n.day=Math.max(...[...nb[n.id].keys()].map(k=>byId[k].day||0))});
+const dMax=Math.max(...nodes.map(n=>n.day)),dMin=Math.min(...nodes.filter(n=>!n.hub).map(n=>n.day));
+nodes.forEach(n=>{const a=Math.min(1,(dMax-n.day)/Math.max(1,dMax-dMin));n.fade=1-(n.hub?.45:.62)*Math.pow(a,.8)});
+const af=(n,fs)=>fs&&fs.has(n.id)?1:n.fade;
+// Clustering: older stories fold into their main key term until you zoom in.
+// thr = zoom (relative to the fitted view) at which a story unfolds; 0 = always shown.
+nodes.forEach(n=>{n.u=1;if(n.hub)return;const age=dMax-n.day;n.home=n.hubs[0]?byId[n.hubs[0]]:null;n.thr=!n.home||age<=10?0:age<=17?1.3:1.7});
+let kRef=1,anim=0;
+const THREADS=[
+['From a war to your wallet','How fighting near Iran ended up in your loan payments.',['f16','hormuz','lng','tankers','iranwar','oil','rates','fed','fedhike','bitcoinh','btc','btcyear']],
+['One affair, a new chip law','A CEO’s hearing turned into a law on AI chips.',['hearing','nvidiah','teter','lutnick','lutnickhearing','chips','slotkin','chipact','china']],
+['Congress pushes back','A shutdown dodged, a veto overridden, a defense bill blocked.',['shutdown','stopgap','congress','epstein','ndaa','trump','iranwar']],
+['Ukraine: strikes, swap, truce','From city strikes to a Christmas ceasefire.',['troops','ukrtalks','kharkiv','kyivmall','zelensky','kerch','ukrxmas','ukraine','g20','g20miami','swap','russia']],
+['Israel’s turning point','A new prime minister, and the war he inherits.',['eisenkot','eisenkoth','utj','pmvote','maralago','israel','iranwar','hezbollah']]
+];
+const topHub=nodes.filter(n=>n.hub).sort((a,b)=>b.deg-a.deg)[0];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const off=new Set();let sel=null,hov=null,query='',thread=null;
+let seen=new Map();try{const v=JSON.parse(localStorage.getItem('ng-seen')||'[]');seen=new Map(Array.isArray(v)?v.map(k=>[k,0]):Object.entries(v))}catch(e){}
+const saveSeen=()=>{try{localStorage.setItem('ng-seen',JSON.stringify(Object.fromEntries(seen)))}catch(e){}};
+const fd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const ft=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const tick=id=>seen.has(id)?`<em>opened${seen.get(id)?' '+fd(seen.get(id)):''}</em>`:'';
+let firstNow=null;
+const chips=document.getElementById('chips');
+chips.innerHTML=[['0','All weeks'],...WEEKS.map((_,i)=>[String(i+1),weekLabel(i+1)])].map(([w,l])=>`<button class="chip wk" aria-pressed="${w==='0'}" data-w="${w}">${l}</button>`).join('')+Object.entries(C).map(([k,v])=>`<button class="chip" aria-pressed="true" data-k="${k}"><i style="background:${v.c}"></i>${esc(v.n)}</button>`).join('');
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
+if(b.dataset.w){wk=+b.dataset.w;chips.querySelectorAll('.wk').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+else{const k=b.dataset.k;off.has(k)?off.delete(k):off.add(k);b.setAttribute('aria-pressed',!off.has(k))}
+recompute();draw()});
+let wk=0,visSet=new Set();
+function recompute(){visSet=new Set();
+for(const n of nodes)if(!n.hub&&!off.has(n.cat)&&(!wk||n.w===wk))visSet.add(n.id);
+for(const n of nodes)if(n.hub&&!off.has(n.cat)&&[...nb[n.id].keys()].some(k=>visSet.has(k)))visSet.add(n.id)}
+recompute();
+const vis=n=>visSet.has(n.id);
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
+let W=0,Ht=0,dpr=1,tf=d3.zoomIdentity;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sim=d3.forceSimulation(nodes)
+.force('link',d3.forceLink(links).id(d=>d.id).distance(l=>l.h?70:105).strength(l=>l.h?.5:.12))
+.force('charge',d3.forceManyBody().strength(d=>d.hub?-620:-185))
+.force('x',d3.forceX(0).strength(.04)).force('y',d3.forceY(0).strength(.05))
+.force('collide',d3.forceCollide(d=>d.r+6))
+.stop();
+for(let i=0;i<260;i++)sim.tick();
+function focusSet(){
+if(thread){const s=new Set(thread);return s}
+const f=hov||sel;if(f){const s=new Set([f]);nb[f].forEach((_,k)=>s.add(k));return s}
+if(query.length>1){const s=new Set();nodes.forEach(n=>{if((n.t+' '+(n.s||n.d)).toLowerCase().includes(query))s.add(n.id)});return s}
+return null}
+function lit(l,fs){
+if(thread)return thread.includes(l.source.id)&&thread.includes(l.target.id);
+const f=hov||sel;if(f)return l.source.id===f||l.target.id===f;
+return fs?fs.has(l.source.id)&&fs.has(l.target.id):false}
+// Canvas colours per theme. The viewer (or our toggle) sets data-theme on <html>; otherwise follow the system.
+const PAL={dark:{bg:'#131316',hub:'#f0ede4',story:'#c9c8d2',seenHub:'#a9a7b4',seenStory:'#83828f',edge:'#8a8a99',hi:'#f0ede4',badge:'#2a2a31',badgeTxt:'#e8e6df'},
+light:{bg:'#f4f3ef',hub:'#18171c',story:'#3a3942',seenHub:'#6b6a74',seenStory:'#94939c',edge:'#7d7c8c',hi:'#18171c',badge:'#ffffff',badgeTxt:'#18171c'}};
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const mode=()=>{const t=document.documentElement.dataset.theme;return t==='light'||t==='dark'?t:(mq.matches?'dark':'light')};
+let T=PAL[mode()],light=mode()==='light';
+// In daylight, deepen topic colours so dots and lines stay visible on the pale ground.
+const deep={};const dc=c=>deep[c]||(deep[c]=(()=>{const v=parseInt(c.slice(1),16),f=.72;return 'rgb('+[(v>>16)&255,(v>>8)&255,v&255].map(x=>Math.round(x*f)).join(',')+')'})());
+const cc=c=>light?dc(c):c;
+function retheme(){T=PAL[mode()];light=mode()==='light';draw()}
+mq.addEventListener('change',retheme);
+new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function draw(){
+ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=T.bg;ctx.fillRect(0,0,W,Ht);
+const fs=focusSet(),k=tf.k,sc=Math.max(.75,Math.min(k,1.7)),z=k/kRef;let moving=false;
+for(const n of nodes){let g=1;
+if(!n.hub&&n.thr&&!wk&&!(fs&&fs.has(n.id))){g=Math.max(0,Math.min(1,(z-n.thr+.3)/.3))}
+if(reduce)n.u=g;else if(Math.abs(n.u-g)>.01){n.u+=(g-n.u)*.22;moving=true}else n.u=g;
+const e=n.u*n.u*(3-2*n.u),h=!n.hub&&n.home&&vis(n.home)?n.home:n;
+n.dx=tf.applyX(h.x+(n.x-h.x)*e);n.dy=tf.applyY(h.y+(n.y-h.y)*e)}
+if(moving&&!anim)anim=requestAnimationFrame(()=>{anim=0;draw()});
+for(const l of links){if(!vis(l.source)||!vis(l.target))continue;const lu=Math.min(l.source.u,l.target.u);if(lu<.03)continue;
+const on=lit(l,fs);
+ctx.strokeStyle=on?(thread?T.hi:cc(C[(l.h?l.target:l.source).cat].c)):T.edge;
+ctx.globalAlpha=on?.85:(fs?.06:(l.h?.16:.3))*Math.min(af(l.source,fs),af(l.target,fs))*lu;ctx.lineWidth=on?1.8:(l.h?.8:1.1);
+if(!l.h&&!on)ctx.setLineDash([3,3]);
+ctx.beginPath();ctx.moveTo(l.source.dx,l.source.dy);ctx.lineTo(l.target.dx,l.target.dy);ctx.stroke();ctx.setLineDash([])}
+ctx.globalAlpha=1;
+const lab=[];
+const fold={};for(const n of nodes)if(!n.hub&&vis(n)&&n.u<.5&&n.home)fold[n.home.id]=(fold[n.home.id]||0)+1;
+for(const n of nodes){if(!vis(n)||n.u<.03)continue;
+const x=n.dx,y=n.dy,r=n.r*sc*(.35+.65*n.u),inF=!fs||fs.has(n.id),col=cc(C[n.cat].c);
+const A=(inF?1:.13)*af(n,fs)*n.u;ctx.globalAlpha=A;
+if(inF&&(n.hub||fs)){ctx.globalAlpha=.22*A;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r*(n.hub?2.1:2.4),0,7);ctx.fill();ctx.globalAlpha=A}
+ctx.beginPath();ctx.arc(x,y,r,0,7);if(seen.has(n.id)){ctx.fillStyle=T.bg;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.6,r*.38);ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
+if(n.w===lastWk&&!wk){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
+if(n.id===sel||n.id===hov){ctx.globalAlpha=1;ctx.strokeStyle=T.hi;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
+if(n.hub&&fold[n.id]){const t='+'+fold[n.id];ctx.globalAlpha=inF?.9:.2;ctx.font='600 10px Inter,system-ui,sans-serif';const tw=ctx.measureText(t).width+8,bx=x+r*.7,by=y-r*.7-14;ctx.fillStyle=T.badge;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,tw,14,7);ctx.fill();ctx.stroke();ctx.fillStyle=T.badgeTxt;ctx.textAlign='left';ctx.fillText(t,bx+4,by+10.5)}
+ctx.globalAlpha=1;
+if(n.u>.6&&(n.hub||(fs&&inF)||k>1.35))lab.push([n,x,y+r+(n.hub?15:13),inF])}
+ctx.textAlign='center';ctx.lineJoin='round';
+const pri=e=>(e[0].id===sel||e[0].id===hov?0:e[0].hub?1:e[3]&&fs?2:3);
+lab.sort((a,b)=>pri(a)-pri(b));const boxes=[];
+for(const [n,x,y,inF] of lab){
+const t=n.hub?n.t:(n.t.length>34&&!(fs&&inF)?n.t.slice(0,32)+'…':n.t);
+ctx.font=(n.hub?'600 13px ':'400 12px ')+'Inter,system-ui,sans-serif';
+const w=ctx.measureText(t).width/2+3,bx=[x-w,y-12,x+w,y+4];
+if(pri([n,x,y,inF])>0&&boxes.some(b=>bx[0]<b[2]&&bx[2]>b[0]&&bx[1]<b[3]&&bx[3]>b[1]))continue;
+boxes.push(bx);
+ctx.globalAlpha=(inF?1:.25)*(n.id===sel||n.id===hov?1:Math.max(.55,af(n,fs)));ctx.lineWidth=4;ctx.strokeStyle=T.bg;ctx.strokeText(t,x,y);
+ctx.fillStyle=seen.has(n.id)?(n.hub?T.seenHub:T.seenStory):(n.hub?T.hub:T.story);ctx.fillText(t,x,y)}
+ctx.globalAlpha=1}
+function size(){const b=wrap.getBoundingClientRect();W=b.width;Ht=b.height;dpr=window.devicePixelRatio||1;cv.width=Math.round(W*dpr);cv.height=Math.round(Ht*dpr);draw()}
+const zoom=d3.zoom().scaleExtent([.25,5]).on('zoom',e=>{tf=e.transform;draw()});
+const sel$=d3.select(cv);
+function fit(ms){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of nodes){if(!vis(n))continue;x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x);y1=Math.max(y1,n.y)}
+const pad=60,k=Math.min(2,Math.min((W-pad*2)/(x1-x0||1),(Ht-pad*2)/(y1-y0||1)));kRef=k;
+const t=d3.zoomIdentity.translate(W/2,Ht/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
+(ms?sel$.transition().duration(reduce?0:ms):sel$).call(zoom.transform,t)}
+function find(px,py){const [x,y]=tf.invert([px,py]);let best=null,bd=1e9;
+for(const n of nodes){if(!vis(n)||n.u<.5)continue;const d=Math.hypot(n.x-x,n.y-y),lim=(n.r*Math.max(.75,Math.min(tf.k,1.7))+8)/tf.k;if(d<lim&&d<bd){bd=d;best=n}}return best}
+const drag=d3.drag().subject(e=>{const n=find(e.x,e.y);return n?{n,x:tf.applyX(n.x),y:tf.applyY(n.y)}:null})
+.on('start',e=>{if(!reduce&&!e.active)sim.alphaTarget(.25).restart();const n=e.subject.n;n.fx=n.x;n.fy=n.y})
+.on('drag',e=>{const n=e.subject.n,[x,y]=tf.invert([e.x,e.y]);n.fx=x;n.fy=y;n.x=x;n.y=y;draw()})
+.on('end',e=>{if(!e.active)sim.alphaTarget(0);const n=e.subject.n;n.fx=null;n.fy=null});
+sel$.call(drag).call(zoom).on('dblclick.zoom',null).on('wheel.zoom',null);
+// Smooth wheel / trackpad zoom: each wheel event moves a target scale; frames glide toward it.
+let zTarget=null,zPt=[0,0],zRaf=0;
+cv.addEventListener('wheel',e=>{e.preventDefault();sel$.interrupt();
+const b=cv.getBoundingClientRect();zPt=[e.clientX-b.left,e.clientY-b.top];
+const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1)*(e.ctrlKey?6:1);
+const [lo,hi]=zoom.scaleExtent();zTarget=Math.max(lo,Math.min(hi,(zTarget||tf.k)*Math.exp(-dy*.0018)));
+if(reduce){sel$.call(zoom.scaleTo,zTarget,zPt);zTarget=null;return}
+if(!zRaf)zRaf=requestAnimationFrame(function step(){const k=tf.k,nk=k*Math.pow(zTarget/k,.18);
+if(Math.abs(Math.log(zTarget/k))<.002){sel$.call(zoom.scaleTo,zTarget,zPt);zTarget=null;zRaf=0;return}
+sel$.call(zoom.scaleTo,nk,zPt);zRaf=requestAnimationFrame(step)})},{passive:false});
+sim.on('tick',draw);
+cv.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect(),n=find(e.clientX-b.left,e.clientY-b.top);const id=n?n.id:null;cv.classList.toggle('hand',!!n);if(id!==hov&&e.pointerType==='mouse'){hov=id;draw()}});
+cv.addEventListener('pointerleave',()=>{if(hov){hov=null;draw()}});
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),n=find(e.clientX-b.left,e.clientY-b.top);thread=null;if(n)select(n.id);else{sel=null;render()}draw()});
+document.getElementById('zin').onclick=()=>sel$.transition().duration(reduce?0:450).ease(d3.easeCubicOut).call(zoom.scaleBy,1.5);
+document.getElementById('zout').onclick=()=>sel$.transition().duration(reduce?0:450).ease(d3.easeCubicOut).call(zoom.scaleBy,1/1.5);
+document.getElementById('zfit').onclick=()=>fit(400);
+document.getElementById('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();thread=null;sel=null;render();draw()});
+const panel=document.getElementById('panel');
+function centerOn(id){const n=byId[id];const k=Math.max(tf.k,1.2);sel$.transition().duration(reduce?0:450).call(zoom.transform,d3.zoomIdentity.translate(W/2,Ht/2).scale(k).translate(-n.x,-n.y))}
+function select(id){if(expCtl){expCtl.abort();expCtl=null}hideMenu();hidePop();hideLookup();sel=id;firstNow=seen.has(id)?null:id;if(!seen.has(id)||!seen.get(id))seen.set(id,Date.now());saveSeen();off.delete(byId[id].cat);if(byId[id].w&&wk&&byId[id].w!==wk){wk=0;chips.querySelectorAll('.wk').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w==='0'))}recompute();chips.querySelector(`[data-k="${byId[id].cat}"]`).setAttribute('aria-pressed','true');render();draw()}
+function linkList(id){const arr=[...nb[id].entries()].sort((a,b)=>(byId[b[0]].hub-byId[a[0]].hub)||(a[1].h-b[1].h));
+return arr.map(([k,l])=>{const m=byId[k];return `<button class="lk" data-go="${esc(k)}"><b><i style="background:${C[m.cat].c}"></i>${esc(m.t)}${tick(k)}</b><span>${m.hub?'':esc(m.date)+' · '}${esc(l.why)}</span></button>`}).join('')}
+// "Explain it simply": asks Claude (with web search where allowed) for a beginner's guide to one story,
+// returned as JSON and drawn as cards: one-line summary, place, timeline, sides, people, numbers, words, what's next.
+let askClaude=null,canSearch=false,expCtl=null,expCache={};
+try{expCache=JSON.parse(localStorage.getItem('ng-explain2')||'{}')}catch(e){}
+if(window.claude&&claude.use)claude.use('sample').then(async f=>{askClaude=f;try{canSearch=!!(f&&(await f.limits()).webSearch)}catch(e){}if(f&&sel&&!byId[sel].hub)render()}).catch(()=>{});
+function expPrompt(n){
+const terms=n.hubs.map(h=>`- ${byId[h].t}: ${byId[h].d}`).join('\n')||'- (none)';
+const linked=[...nb[n.id].entries()].filter(([k])=>!byId[k].hub).map(([k,l])=>`- ${byId[k].t} (${byId[k].date}, 2026): ${l.why}`).join('\n')||'- (none)';
+const srcs=n.src.map(([a,u])=>`- ${a}: ${u}`).join('\n');
+return `You are writing a beginner's guide to one news story for someone who knows NOTHING about it. They have never heard of the countries, people, groups or history involved. They want to really understand it: where it is, how it started, who is who, who wants what and why, and what this news changes.
+
+${canSearch?'Use web search to check the background facts (when and how this began, who the groups and leaders are, who backs whom, key numbers). Prefer well-known news agencies and reference sources.':'You cannot search the web. Use well-known background knowledge only, and say "reports say" where unsure.'}
+
+Writing rules:
+- Very simple English: short sentences, everyday words, like explaining to a curious 12-year-old or someone learning English.
+- Explain every name, place, group and special word the first time it appears.
+- Start from the beginning: give the background (with years) before the latest news.
+- Be neutral. If a country or group is accused of something, say who accuses it and whether it denies it.
+- In every text value, wrap the 1 to 3 most important words or numbers in **double asterisks** so a skimming reader catches them (for example: Trump **vetoed** the bill). Do not bold whole sentences.
+- Never invent facts, numbers, quotes or dates. If something is not known, say so. The news itself is from ${n.date}, 2026; do not claim events after December 24, 2026.
+
+Reply with ONLY one JSON object (no markdown, no text before or after) with these keys:
+{
+ "inOneLine": "the whole story in 1-2 very simple sentences",
+ "where": {"place": "main country or place", "flag": "ISO 2-letter country code or empty", "description": "where it is in the world, in one or two sentences", "facts": ["3 to 5 short facts, e.g. Capital: ..."]},
+ "timeline": [{"when": "year or date", "what": "one short sentence"}],   // 4 to 7 steps, oldest first, the last one is this news
+ "sides": [{"name": "side or group", "what": "who they are in one line", "leader": "leader's name and title, or empty", "leaderFlag": "ISO code or empty", "backers": [{"name": "country", "flag": "ISO code", "how": "supports / is accused of supporting / is neutral"}]}],   // only if there are opposing sides, otherwise []
+ "people": [{"name": "full name", "role": "who they are, in simple words", "flag": "ISO code"}],   // 2 to 6 key people
+ "countries": [{"name": "country or organisation", "flag": "ISO code or empty", "role": "its part in this story"}],   // every country involved
+ "story": [{"q": "a simple question a beginner would ask", "short": "the answer in ONE short sentence", "points": ["1 to 3 short extra facts, one sentence each"]}],   // 4 to 7 questions, e.g. What happened? Why did they do it? Why is X happy about it? What does Y want?
+ "numbers": [{"value": "short number like 12 million", "label": "what it counts"}],   // 0 to 4 key numbers, only well-sourced ones
+ "analogy": "Imagine ... (an everyday comparison that makes the situation click)",
+ "words": [{"word": "special word", "meaning": "simple meaning"}],   // 3 to 6
+ "next": {"good": "a hopeful way this could go", "bad": "a worrying way this could go"},
+ "sources": [{"title": "source name", "url": "https://..."}]   // pages you used, if any
+}
+
+The news story:
+Title: ${n.t}
+Date: ${n.date}, 2026
+Summary: ${n.s}
+Original sources:
+${srcs}
+
+Key topics it is linked to on our map:
+${terms}
+
+Other stories it connects to:
+${linked}`}
+const avColors=['#e3a857','#6f9dff','#5ec98f','#b597ff','#f07b72','#4fc3d9','#e6c44f','#f08fb8'];
+const initials=s=>String(s).replace(/\(.*?\)/g,'').split(/\s+/).filter(w=>/^[A-Za-zÀ-ÿ]/.test(w)&&!/^(of|the|al|bin|de|von|van|gen\.?|general|president|prime|minister|dr\.?|mr\.?|mrs\.?|ms\.?|sen\.?|king|queen|prince)$/i.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';
+const hashC=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return avColors[h%avColors.length]};
+const fl=c=>{c=String(c||'').trim().toUpperCase();if(!/^[A-Z]{2}$/.test(c))return '';return flagOK?`<span class="fg" aria-hidden="true">${flag(c)}</span>`:`<span class="fg cc">${esc(c)}</span>`};
+const arr=x=>Array.isArray(x)?x:[];
+const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*\*/g,'');
+const wiki=name=>'https://en.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(String(name).replace(/\(.*?\)/g,'').trim());
+function parseExp(t){t=String(t||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)return null;try{return JSON.parse(t.slice(i,j+1))}catch(e){return null}}
+function expHTML(d,sources){
+const sec=(title,body)=>body?`<section><h4>${title}</h4>${body}</section>`:'';
+const w=d.where||{};
+let h='';
+if(d.inOneLine)h+=`<div class="x-one">${rich(d.inOneLine)}</div>`;
+if(w.place)h+=sec('Where is this?',`<div class="x-where">${fl(w.flag).replace('class="fg','class="fg big')}<div><b>${esc(w.place)}</b><p>${rich(w.description||'')}</p></div></div>${arr(w.facts).length?`<div class="x-facts">${arr(w.facts).map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}`);
+if(arr(d.timeline).length)h+=sec('How we got here',`<ol class="x-tl">${arr(d.timeline).map((t,i,a)=>`<li${i===a.length-1?' class="now"':''}><b>${esc(t.when)}</b><span>${rich(t.what)}</span></li>`).join('')}</ol>`);
+if(d.next&&(d.next.good||d.next.bad))h+=sec('What could happen next',`<div class="x-next">${d.next.good?`<div class="g"><small>Hopeful</small><p>${rich(d.next.good)}</p></div>`:''}${d.next.bad?`<div class="b"><small>Worrying</small><p>${rich(d.next.bad)}</p></div>`:''}</div>`);
+if(arr(d.sides).length)h+=sec('Who is on which side',`<div class="x-sides">${arr(d.sides).map(sd=>`<div class="x-side"><b>${esc(sd.name)}</b><p>${rich(sd.what||'')}</p>${sd.leader?`<div class="x-person sm"><span class="av" style="background:${hashC(sd.leader)}">${esc(initials(sd.leader))}${fl(sd.leaderFlag)}</span><span>${esc(sd.leader)} <a class="ph" href="${esc(wiki(sd.leader))}" target="_blank" rel="noopener">photo ↗</a></span></div>`:''}${arr(sd.backers).length?`<div class="x-back"><small>Backed by</small>${arr(sd.backers).map(bk=>`<span title="${esc(bk.how||'')}">${fl(bk.flag)}${esc(bk.name)}${/accus|alleg/i.test(bk.how||'')?' <i>(accused)</i>':''}</span>`).join('')}</div>`:''}</div>`).join('')}</div>`);
+if(arr(d.people).length)h+=sec('Key people',`<div class="x-people">${arr(d.people).map(pp=>`<div class="x-person"><span class="av" style="background:${hashC(pp.name)}">${esc(initials(pp.name))}${fl(pp.flag)}</span><div><b>${esc(pp.name)}</b><span>${rich(pp.role||'')}</span><a class="ph" href="${esc(wiki(pp.name))}" target="_blank" rel="noopener">See photo ↗</a></div></div>`).join('')}</div>`);
+if(arr(d.countries).length)h+=sec('Countries and groups involved',`<ul class="x-ctry">${arr(d.countries).map(c=>`<li>${fl(c.flag)||'<span class="fg cc">·</span>'}<div><b>${esc(c.name)}</b><span>${rich(c.role||'')}</span></div></li>`).join('')}</ul>`);
+if(arr(d.story).length)h+=sec('The story, step by step',arr(d.story).map(q=>{const pts=arr(q.points).length?arr(q.points):(q.short?[]:String(q.a||'').split(/(?<=[.!?])\s+/).slice(1));const lead=q.short||String(q.a||'').split(/(?<=[.!?])\s+/)[0]||'';return `<div class="x-qa"><h5>${esc(q.q)}</h5><p class="lead">${rich(lead)}</p>${pts.length?`<ul>${pts.map(x=>`<li>${rich(x)}</li>`).join('')}</ul>`:''}</div>`}).join(''));
+if(arr(d.numbers).length)h+=sec('Numbers to know',`<div class="x-nums">${arr(d.numbers).map(x=>`<div><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join('')}</div>`);
+if(d.analogy)h+=`<div class="x-ana"><small>Think of it like this</small><p>${rich(d.analogy)}</p></div>`;
+if(arr(d.words).length)h+=sec('Words to know',`<dl class="x-words">${arr(d.words).map(x=>`<div><dt>${esc(x.word)}</dt><dd>${esc(x.meaning)}</dd></div>`).join('')}</dl>`);
+const seenU=new Set(),links=[...arr(sources),...arr(d.sources)].filter(x=>x&&/^https:\/\//.test(x.url||'')&&!seenU.has(x.url)&&seenU.add(x.url)).slice(0,8);
+if(links.length)h+=sec('Where this comes from',`<div class="x-src">${links.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)} ↗</a>`).join('')}</div>`);
+h+=`<p class="note">Written by Claude${links.length?' using web search':''}. It can make mistakes, so check the sources for anything important.</p>`;
+return h}
+// Underline every place a "Words to know" word appears; hovering shows its meaning straight away.
+function markWords(box,d){
+const words=arr(d&&d.words).filter(x=>x&&x.word&&x.meaning&&String(x.word).trim().length>1).sort((a,b)=>b.word.length-a.word.length);if(!words.length)return;
+const map=new Map(words.map(x=>[String(x.word).trim().toLowerCase(),String(x.meaning)]));
+const re=new RegExp('(?<![\\p{L}\\p{N}])('+words.map(x=>String(x.word).trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}\\p{N}])','giu');
+const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement.closest('.x-words,a,h4,button,.kw,.note')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+for(const t of nodes){re.lastIndex=0;if(!re.test(t.data))continue;re.lastIndex=0;const frag=document.createDocumentFragment();let last=0,m;
+while((m=re.exec(t.data))){frag.append(t.data.slice(last,m.index));const sp=document.createElement('span');sp.className='kw';sp.tabIndex=0;sp.textContent=m[0];sp.dataset.m=map.get(m[0].toLowerCase())||'';frag.append(sp);last=m.index+m[0].length}
+frag.append(t.data.slice(last));t.replaceWith(frag)}}
+function paintExpBox(box,d,sources){box.innerHTML=expHTML(d,sources);markWords(box,d)}
+function paintRaw(box,text){box.replaceChildren();for(const line of String(text).split('\n')){if(!line.trim())continue;const p=document.createElement('p');p.textContent=line.replace(/[#*`]/g,'');box.append(p)}}
+async function explain(id){
+const n=byId[id],btn=panel.querySelector('[data-explain]'),box=panel.querySelector('.exp');if(!btn||!box)return;
+box.hidden=false;
+const c=expCache[id];if(c){const d=parseExp(c.text);if(d)paintExpBox(box,d,c.sources);else paintRaw(box,c.text);btn.remove();return}
+if(!askClaude){box.textContent='Explanations aren’t available here.';return}
+btn.disabled=true;btn.textContent='Explaining…';
+box.innerHTML=`<div class="x-wait"><span class="dot"></span><span class="msg">${canSearch?'Looking up the background…':'Thinking…'}</span></div>`;
+const msg=box.querySelector('.msg');let chars=0;
+if(expCtl)expCtl.abort();const ctl=expCtl=new AbortController();
+try{const opts={signal:ctl.signal,onText:({text})=>{if(sel!==id||!msg)return;chars=text.length;msg.textContent=`Writing your explanation… ${Math.min(99,Math.round(chars/45))}%`}};
+if(canSearch)opts.webSearch=true;
+const r=await askClaude(expPrompt(n),opts);
+if(sel!==id)return;
+const sources=arr(r.sources).filter(x=>x&&/^https:\/\//.test(x.url||'')).map(x=>({title:String(x.title||''),url:String(x.url)}));
+expCache[id]={text:r.text,sources};try{localStorage.setItem('ng-explain2',JSON.stringify(expCache))}catch(e){}
+const d=parseExp(r.text);if(d)paintExpBox(box,d,sources);else paintRaw(box,r.text);btn.remove()}
+catch(err){if(ctl.signal.aborted||sel!==id)return;
+if(err&&err.code==='not_granted'){askClaude=null;box.textContent='Explanations are turned off for this page.';btn.remove();return}
+box.textContent=err&&err.code==='rate_limited'?'Too many requests right now. Try again in a minute.':'Couldn’t get an explanation right now. Try again.';
+btn.disabled=false;btn.textContent='Try again'}
+finally{if(expCtl===ctl)expCtl=null}}
+// "What does this mean?": right-click (or select) a word in the side panel; Claude explains it in a small bubble.
+const cmenu=document.getElementById('cmenu'),pop=document.getElementById('pop');
+let defCache={},defCtl=null,lookupBtn=null;
+try{defCache=JSON.parse(localStorage.getItem('ng-define')||'{}')}catch(e){}
+const clean=t=>String(t).replace(/\s+/g,' ').trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
+function wordAt(x,y){
+let r=null;if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);else if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(x,y);if(c){r=document.createRange();r.setStart(c.offsetNode,c.offset)}}
+if(!r||r.startContainer.nodeType!==3)return null;
+const node=r.startContainer,t=node.data;let a=r.startOffset,b=r.startOffset;const isW=ch=>/[\p{L}\p{N}’'\-]/u.test(ch);
+while(a>0&&isW(t[a-1]))a--;while(b<t.length&&isW(t[b]))b++;
+const w=clean(t.slice(a,b));if(!w)return null;
+const range=document.createRange();range.setStart(node,a);range.setEnd(node,b);return {term:w,range,node}}
+function contextOf(node){const el=(node.nodeType===3?node.parentElement:node).closest('p,li,dd,.x-one,.x-qa,.x-side,h2,h4,b,span,div');return clean((el?el.textContent:'').slice(0,600))}
+function hideMenu(){cmenu.hidden=true}
+function hidePop(){pop.hidden=true;if(defCtl){defCtl.abort();defCtl=null}}
+function hideLookup(){if(lookupBtn){lookupBtn.remove();lookupBtn=null}}
+function place(el,rect){el.style.left='0px';el.style.top='0px';el.hidden=false;const w=el.offsetWidth,h=el.offsetHeight,vw=innerWidth,vh=innerHeight;
+let x=Math.min(Math.max(8,rect.left),vw-w-8),y=rect.bottom+8;if(y+h>vh-8)y=Math.max(8,rect.top-h-8);el.style.left=x+'px';el.style.top=y+'px'}
+function showMenu(term,ctx,rect,x,y){
+const short=term.length>40?term.slice(0,38)+'…':term;
+cmenu.innerHTML=`<button class="mean" role="menuitem">What does “<b>${esc(short)}</b>” mean?</button><button class="cp" role="menuitem">Copy</button>`;
+cmenu.querySelector('.mean').onclick=()=>{hideMenu();define(term,ctx,rect)};
+cmenu.querySelector('.cp').onclick=()=>{hideMenu();try{navigator.clipboard.writeText(term).catch(()=>{})}catch(e){}};
+place(cmenu,{left:x,right:x,top:y,bottom:y});cmenu.querySelector('button').focus()}
+async function define(term,ctx,rect){
+hideLookup();const n=sel&&byId[sel];const key=(n?n.id:'')+'|'+term.toLowerCase();
+pop.innerHTML=`<div class="t"><b>${esc(term)}</b><button class="x" aria-label="Close">×</button></div><p class="w">Thinking…</p>`;
+pop.querySelector('.x').onclick=hidePop;place(pop,rect);
+const out=pop.querySelector('p');
+if(defCache[key]){out.className='';out.textContent=defCache[key];return}
+if(!askClaude){out.textContent='Explanations aren’t available here.';return}
+if(defCtl)defCtl.abort();const ctl=defCtl=new AbortController();
+const prompt=`Explain what "${term}" means, for someone who knows nothing about the news and is still learning English.
+Rules: very simple English, short sentences, 2 to 4 sentences, about 40 to 70 words. First say what it is in general, then what it means in this sentence. If it is a person, place, group or organisation, say who or what it is and why it matters here. Never invent facts. Plain text only, no lists, no markdown, do not repeat the word as a heading.
+
+The sentence where the reader saw it:
+"${ctx}"
+${n?`\nIt comes from a news story titled "${n.t}" (${n.date}, 2026): ${n.hub?n.d:n.s}`:''}`;
+try{const r=await askClaude(prompt,{signal:ctl.signal,onText:({text})=>{out.className='';out.textContent=text.replace(/[*#`]/g,'')}});
+const txt=String(r.text||'').replace(/[*#`]/g,'').trim();out.className='';out.textContent=txt;
+defCache[key]=txt;try{localStorage.setItem('ng-define',JSON.stringify(defCache))}catch(e){}
+place(pop,rect)}
+catch(err){if(ctl.signal.aborted)return;out.className='w';out.textContent=err&&err.code==='rate_limited'?'Too many requests right now. Try again in a minute.':err&&err.code==='not_granted'?'Explanations are turned off for this page.':'Couldn’t explain that right now.'}
+finally{if(defCtl===ctl)defCtl=null}}
+function showKnown(el){hideLookup();if(defCtl){defCtl.abort();defCtl=null}
+pop.innerHTML=`<div class="t"><b>${esc(el.textContent)}</b><button class="x" aria-label="Close">×</button></div><p>${esc(el.dataset.m)}</p>`;pop.querySelector('.x').onclick=hidePop;place(pop,el.getBoundingClientRect())}
+let kwT=null;
+panel.addEventListener('mouseover',e=>{const k=e.target.closest('.kw');if(!k)return;clearTimeout(kwT);kwT=setTimeout(()=>showKnown(k),250)});
+panel.addEventListener('mouseout',e=>{if(e.target.closest('.kw'))clearTimeout(kwT)});
+panel.addEventListener('click',e=>{const k=e.target.closest('.kw');if(k){clearTimeout(kwT);showKnown(k)}});
+panel.addEventListener('keydown',e=>{const k=e.target.closest&&e.target.closest('.kw');if(k&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showKnown(k)}});
+// Soft highlight on the word under the mouse, so it's clear what a right-click will look up.
+const HL=window.CSS&&CSS.highlights&&window.Highlight;let hlRaf=0;
+panel.addEventListener('mousemove',e=>{if(!HL||!askClaude||hlRaf)return;const x=e.clientX,y=e.clientY,tg=e.target;hlRaf=requestAnimationFrame(()=>{hlRaf=0;
+if(tg.closest('a,button,input,.kw')||!getSelection().isCollapsed){CSS.highlights.delete('hw');return}
+const hit=wordAt(x,y);if(!hit){CSS.highlights.delete('hw');return}const rc=hit.range.getBoundingClientRect();
+if(x<rc.left-2||x>rc.right+2||y<rc.top-2||y>rc.bottom+2){CSS.highlights.delete('hw');return}
+CSS.highlights.set('hw',new Highlight(hit.range))})});
+panel.addEventListener('mouseleave',()=>{if(HL)CSS.highlights.delete('hw')});
+function selectedInPanel(){const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return null;const r=s.getRangeAt(0);if(!panel.contains(r.commonAncestorContainer))return null;const t=clean(s.toString());if(!t||t.length>80)return null;return {term:t,range:r,node:r.startContainer}}
+panel.addEventListener('contextmenu',e=>{
+if(!askClaude||e.target.closest('a,button,input'))return;
+const hit=selectedInPanel()||wordAt(e.clientX,e.clientY);if(!hit)return;
+e.preventDefault();hideLookup();showMenu(hit.term,contextOf(hit.node),hit.range.getBoundingClientRect(),e.clientX,e.clientY)});
+// Selecting text (mouse or touch) offers the same lookup as a small floating button.
+document.addEventListener('selectionchange',()=>{clearTimeout(window.__lkT);window.__lkT=setTimeout(()=>{
+hideLookup();if(!askClaude||!cmenu.hidden)return;const hit=selectedInPanel();if(!hit)return;
+const rect=hit.range.getBoundingClientRect();if(!rect.width)return;
+lookupBtn=document.createElement('button');lookupBtn.className='lookup';lookupBtn.type='button';lookupBtn.textContent='What does this mean?';
+document.body.append(lookupBtn);place(lookupBtn,rect);
+const term=hit.term,ctx=contextOf(hit.node);lookupBtn.onpointerdown=ev=>ev.preventDefault();lookupBtn.onclick=()=>define(term,ctx,rect)},250)});
+document.addEventListener('pointerdown',e=>{if(!cmenu.hidden&&!cmenu.contains(e.target))hideMenu();if(!pop.hidden&&!pop.contains(e.target)&&!(lookupBtn&&lookupBtn.contains(e.target))&&!cmenu.contains(e.target))hidePop()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideMenu();hidePop();hideLookup()}});
+panel.addEventListener('scroll',()=>{hideMenu();hidePop();hideLookup()},{passive:true});
+function render(){
+if(!sel){
+const ql=query.length>1?nodes.filter(n=>!n.hub&&(n.t+' '+n.s).toLowerCase().includes(query)):null;
+panel.innerHTML=ql?`<h2>${ql.length} ${ql.length===1?'story matches':'stories match'} “${esc(query)}”</h2>${ql.map(n=>`<button class="lk" data-go="${esc(n.id)}"><b><i style="background:${C[n.cat].c}"></i>${esc(n.t)}${tick(n.id)}</b><span>${esc(n.date)}</span></button>`).join('')||'<p>Nothing found. Try another word, like “China” or “rates”.</p>'}`:
+`<h2>${esc(topHub.t)} connects more of this month’s news than anything else</h2>
+<p>Small dots are stories. Big dots are key terms: people, places, companies and events. Every line has a reason: solid lines join a story to a term it involves, dashed lines link two stories or two terms directly. Lone dots are stories that share no term with anything else. Dots with a ring are from the latest week, ${weekLabel(lastWk)}. Hollow dots are ones you’ve already opened. Older news is dimmer, and when you’re zoomed out older stories fold into their key term: a “+3” badge means three stories are tucked inside. Zoom in, or point at the term, to unfold them.</p>
+<div class="stats"><div><b>${S.length}</b>stories</div><div><b>${H.length}</b>key terms</div><div><b>${links.length}</b>links</div></div>
+<p class="read">${S.filter(x=>seen.has(x[0])).length} of ${S.length} stories opened${seen.size?' <button class="back" data-reset>Clear</button>':''}</p>
+${seen.size?`<h3>Recently opened</h3>${[...seen].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,t])=>{const m=byId[k];return m?`<button class="lk" data-go="${esc(k)}"><b><i style="background:${C[m.cat].c}"></i>${esc(m.t)}</b><span>${t?`You opened it ${fd(t)}, ${ft(t)}`:'Opened earlier'}${m.hub?'':' · news from '+esc(m.date)}</span></button>`:''}).join('')}`:''}
+<h3>Follow a thread</h3>
+${THREADS.map((t,i)=>`<button class="th${thread===t[2]?' on':''}" data-th="${i}"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></button>`).join('')}
+<h3>Most connected</h3>
+${nodes.filter(n=>n.hub).sort((a,b)=>b.deg-a.deg).slice(0,5).map(n=>`<button class="lk" data-go="${esc(n.id)}"><b><i style="background:${C[n.cat].c}"></i>${esc(n.t)}${tick(n.id)}</b><span>${n.deg} links</span></button>`).join('')}
+<p class="note">Built from BBC, CNBC, Al Jazeera, NPR, AP and other reports, Dec 1–24, 2026. Short summaries in plain words; open the sources for full details.</p>`;
+return}
+const n=byId[sel];
+panel.innerHTML=`<button class="back" data-back>← Overview</button>
+<div class="meta"><span class="pill" style="background:${C[n.cat].c}">${esc(n.hub?'Key term':C[n.cat].n)}</span>${n.hub?'':'<span>News from '+esc(n.date)+'</span>'}<span>${firstNow===n.id?'First time you’ve opened this':seen.get(n.id)?'You first opened this '+fd(seen.get(n.id))+', '+ft(seen.get(n.id)):''}</span></div>
+<h2>${esc(n.t)}</h2><p>${esc(n.hub?n.d:n.s)}</p>
+${!askClaude?'':`<p class="x-hint">Tip: right-click any word (or select it) to see what it means. Dotted words are explained when you point at them.</p>`}${n.hub||!askClaude?'':`<button class="explain" data-explain>${expCache[n.id]?'Show the explanation':'Explain it like I’m new to this'}</button><div class="exp" hidden></div>`}
+<h3>${n.hub?'Linked stories and terms':'Linked to'} (${nb[n.id].size})</h3>${linkList(n.id)}
+${n.hub?'':`<h3>Sources</h3><div class="src">${n.src.map(([a,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${srcFlag(a)}${esc(a)} ↗</a>`).join('')}</div>`}`;
+panel.scrollTop=0}
+panel.addEventListener('click',e=>{
+if(e.target.closest('[data-explain]')){explain(sel);return}
+const g=e.target.closest('[data-go]');if(g){thread=null;select(g.dataset.go);centerOn(g.dataset.go);return}
+if(e.target.closest('[data-reset]')){seen.clear();saveSeen();render();draw();return}
+if(e.target.closest('[data-back]')){sel=null;thread=null;render();draw();return}
+const t=e.target.closest('[data-th]');if(t){const th=THREADS[+t.dataset.th][2];thread=thread===th?null:th;sel=null;render();draw();
+if(thread){let x=0,y=0;thread.forEach(id=>{x+=byId[id].x;y+=byId[id].y});x/=thread.length;y/=thread.length;sel$.transition().duration(reduce?0:450).call(zoom.transform,d3.zoomIdentity.translate(W/2,Ht/2).scale(Math.max(tf.k,1.1)).translate(-x,-y))}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){sel=null;thread=null;render();draw()}});
+const themeBtn=document.getElementById('theme');
+const ICON={auto:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>',light:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></svg>',dark:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5 6 6 0 1 0 13.5 10.2z"/></svg>'};
+const hostTheme=document.documentElement.dataset.theme||'';
+let tpref='auto';try{tpref=localStorage.getItem('ng-theme')||'auto'}catch(e){}
+function applyTheme(){if(tpref==='auto'){if(hostTheme)document.documentElement.dataset.theme=hostTheme;else delete document.documentElement.dataset.theme}else document.documentElement.dataset.theme=tpref;
+themeBtn.innerHTML=ICON[tpref]+({auto:'Auto',light:'Light',dark:'Dark'})[tpref];themeBtn.title='Theme: '+({auto:'follows your device',light:'light',dark:'dark'})[tpref]+'. Click to change.'}
+themeBtn.onclick=()=>{tpref={auto:'light',light:'dark',dark:'auto'}[tpref];try{localStorage.setItem('ng-theme',tpref)}catch(e){}applyTheme()};
+applyTheme();
+const ro=new ResizeObserver(()=>{const first=!W;size();if(first)fit(0)});ro.observe(wrap);
+render();
+if(!reduce)sim.alpha(.08).restart();
+}
+</script>
+</body>
+</html>
