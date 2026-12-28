@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>News Graph</title>
-<meta name="claude:search" content="An interactive graph of a month of world news, with Unread, Last 24 hours, Last 3 days and Last week filters that make every other story fade, drawn like a note-taking app's graph view. Glowing dots are stories, hollow once opened, and larger dots are key people, places, companies and events; lines show how stories connect, with a reason for each link. Drag, zoom, filter by topic or week, search, follow ready-made threads, and ask for a beginner's explanation of any story, and right-click any word for a quick meaning in a small bubble; words under the pointer light up and key words are underlined. Light and dark modes.">
+<meta name="claude:search" content="An interactive graph of a month of world news, with one filter bar (any time, 24 hours, 3 days, 7 days, by week, unread, topics) that keeps matching stories bright, fades the rest and lists them by day, drawn like a note-taking app's graph view. Glowing dots are stories, hollow once opened, and larger dots are key people, places, companies and events; lines show how stories connect, with a reason for each link. Drag, zoom, filter by topic or week, search, follow ready-made threads, and ask for a beginner's explanation of any story, and right-click any word for a quick meaning in a small bubble; words under the pointer light up and key words are underlined. Light and dark modes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -26,19 +26,43 @@ h1 span{display:block;font-size:13px;font-weight:400;color:var(--mute);letter-sp
 #q{flex:0 1 230px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter,system-ui,sans-serif;padding:0 12px}
 #theme{margin-left:auto}
 #q:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
-.chip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:13px Inter,system-ui,sans-serif;cursor:pointer}
-.chip i{width:9px;height:9px;border-radius:50%;flex:none}
-.chip[aria-pressed=false]{opacity:.42}
-.wk[aria-pressed=false]{opacity:1;color:var(--mute)}
-.wk[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip:hover{border-color:var(--hover)}
-.ft span{font-size:11px;font-weight:600;color:var(--mute);min-width:1.2em;text-align:center}
-.ft[aria-pressed=false]{opacity:1}
-.ft[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-.ft[aria-pressed=true] span{color:#fff;opacity:.85}
-.ft:disabled{opacity:.4;cursor:default}
-.csep{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--mute);font:500 13px Inter,system-ui,sans-serif;padding:0 12px;min-height:34px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg .sm{display:none}
+.seg i{font-style:normal}
+.seg button .n,.tog b{font-size:11px;font-weight:600;opacity:.75}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:not([aria-pressed=true]):not(:disabled):hover{color:var(--ink)}
+.seg button:disabled{opacity:.35;cursor:default}
+.wkp,.tog{position:relative;display:inline-flex;align-items:center;min-height:42px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 13px Inter,system-ui,sans-serif}
+.wkp select{appearance:none;-webkit-appearance:none;border:0;background:none;color:inherit;font:inherit;min-height:40px;padding:0 30px 0 14px;border-radius:999px;cursor:pointer}
+.wkp::after{content:"";position:absolute;right:13px;top:50%;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.wkp.on,.tog[aria-pressed=true],.tog.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wkp select option{color:var(--ink);background:var(--bg2)}
+.tog{gap:8px;padding:0 14px;cursor:pointer}
+.wkp:hover,.tog:hover{border-color:var(--hover)}
+.sw{width:26px;height:16px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--bg2);transition:transform .15s}
+.tog[aria-pressed=true] .sw{background:var(--hot)}.tog[aria-pressed=true] .sw::after{transform:translateX(10px)}
+.tog .ar{width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.dd{position:relative}
+#tp{position:absolute;z-index:15;top:calc(100% + 6px);left:0;width:270px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.22)}
+#tp .tr{display:flex;align-items:center;border-radius:9px}
+#tp .tr:hover,#tp .tr:focus-within{background:var(--soft)}
+#tp label{flex:1;display:flex;align-items:center;gap:9px;min-height:40px;padding:0 8px;font-size:14px;cursor:pointer}
+#tp input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+#tp label i{width:9px;height:9px;border-radius:50%;flex:none}
+#tp label span{margin-left:auto;font-size:12px;color:var(--mute)}
+#tp .only{border:0;background:none;color:var(--mute);font:500 12px Inter,system-ui,sans-serif;padding:0 10px;min-height:40px;border-radius:8px;cursor:pointer;opacity:0}
+#tp .tr:hover .only,#tp .only:focus-visible{opacity:1}#tp .only:hover{color:var(--ink);text-decoration:underline}
+@media(hover:none){#tp .only{opacity:1}}
+#tp .tall{display:block;width:100%;margin-top:4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:500 13px Inter,system-ui,sans-serif;min-height:40px;cursor:pointer;border-radius:0 0 9px 9px}
+#res{margin:0 0 0 auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:10px;white-space:nowrap}
+#res b{color:var(--ink);font-size:15px}
+.clr{border:0;background:none;color:var(--ink);font:500 13px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0}
+@media(prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
+aside h3.day{margin:18px 0 2px;font-size:13px;font-weight:600;color:var(--mute)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 #wrap{position:relative;min-height:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
@@ -144,9 +168,12 @@ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,58fr) minma
 aside{border-left:0;border-top:1px solid var(--line);padding:16px}
 aside h2{font-size:21px}
 #q{flex:1 1 160px}
-#theme{margin-left:0;order:3}
-#chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:calc(-1*max(16px,2vw))}
-.chip{flex:none}
+#theme{margin-left:auto;font-size:0;gap:0;width:40px;padding:0;justify-content:center}
+h1{flex:1 1 0}#q{flex:1 1 100%;order:3}#bar{order:4}
+.seg{width:100%;order:-1}.seg button{flex:1;justify-content:center;padding:0 4px;gap:4px}.seg .lg{display:none}.seg .sm{display:inline}
+#bar{gap:6px}.wkp,.tog{min-height:40px}.wkp,.tog,.dd{flex:1 1 0}.dd .tog{width:100%}.tog{justify-content:center;padding:0 8px}.wkp select{width:100%;padding:0 24px 0 12px}.wkp::after{right:10px}.sw{display:none}
+#res{width:100%;margin:0;justify-content:space-between;order:5}
+#tp{position:fixed;top:auto;left:16px;right:16px;width:auto}
 header{gap:8px 12px;padding-block:10px}
 h1{font-size:20px}
 #hint{display:none}
@@ -159,7 +186,13 @@ h1{font-size:20px}
 <h1>The news, connected<span>Dec 1–28, 2026 · tap a dot to read, drag to explore</span></h1>
 <button id="theme" type="button" aria-label="Change light or dark mode"></button>
 <input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off">
-<div id="chips" role="group" aria-label="Topics"></div>
+<div id="bar" role="group" aria-label="Filter stories">
+<div class="seg" id="when" role="group" aria-label="When"></div>
+<label class="wkp"><select id="wsel" aria-label="Pick a week"></select></label>
+<button type="button" id="unread" class="tog" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Unread <b></b></button>
+<div class="dd"><button type="button" id="topbtn" class="tog" aria-expanded="false" aria-controls="tp">Topics <b></b><span class="ar" aria-hidden="true"></span></button><div id="tp" hidden></div></div>
+<p id="res" aria-live="polite"></p>
+</div>
 </header>
 <main>
 <div id="wrap"><canvas id="cv" aria-label="Graph of news stories and their links"></canvas>
@@ -670,27 +703,47 @@ const fd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric
 const ft=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const tick=id=>seen.has(id)?`<em>opened${seen.get(id)?' '+fd(seen.get(id)):''}</em>`:'';
 let firstNow=null;
-const chips=document.getElementById('chips');
+const whenEl=document.getElementById('when'),wsel=document.getElementById('wsel'),unBtn=document.getElementById('unread'),topBtn=document.getElementById('topbtn'),tp=document.getElementById('tp'),res=document.getElementById('res');
 const todayN=(()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)})();
 // Time filters count back from today; dates are whole days, so "24 hours" means today and yesterday.
 const inDays=(n,d)=>n.day<=todayN&&n.day>=todayN-(d===1?1:d-1);
-const FT=[['u','Unread'],['1','Last 24 hours'],['3','Last 3 days'],['7','Last week']];
-chips.innerHTML=FT.map(([f,l])=>`<button class="chip ft" aria-pressed="false" data-f="${f}">${l} <span></span></button>`).join('')+'<i class="csep" aria-hidden="true"></i>'+[['0','All weeks'],...WEEKS.map((_,i)=>[String(i+1),weekLabel(i+1)])].map(([w,l])=>`<button class="chip wk" aria-pressed="${w==='0'}" data-w="${w}">${l}</button>`).join('')+Object.entries(C).map(([k,v])=>`<button class="chip" aria-pressed="true" data-k="${k}"><i style="background:${v.c}"></i>${esc(v.n)}</button>`).join('');
-chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
-if(b.dataset.f){const f=b.dataset.f;if(f==='u')fUnread=!fUnread;else fDays=fDays===+f?0:+f;chips.querySelectorAll('.ft').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='u'?fUnread:+x.dataset.f===fDays))}
-else if(b.dataset.w){wk=+b.dataset.w;chips.querySelectorAll('.wk').forEach(x=>x.setAttribute('aria-pressed',x===b))}
-else{const k=b.dataset.k;off.has(k)?off.delete(k):off.add(k);b.setAttribute('aria-pressed',!off.has(k))}
-recompute();draw()});
-let wk=0,visSet=new Set(),fUnread=false,fDays=0,hl=null,hlS=0;
-const passF=(n,u,d)=>(!u||!seen.has(n.id))&&(!d||inDays(n,d));
-function recompute(){visSet=new Set();
-for(const n of nodes)if(!n.hub&&!off.has(n.cat)&&(!wk||n.w===wk))visSet.add(n.id);
-for(const n of nodes)if(n.hub&&!off.has(n.cat)&&[...nb[n.id].keys()].some(k=>visSet.has(k)))visSet.add(n.id);
-// Unread / time filters don't hide anything: they pick stories to show bright, and the rest fade almost to nothing.
-hl=null;hlS=0;if(fUnread||fDays){hl=new Set();for(const n of nodes)if(!n.hub&&visSet.has(n.id)&&passF(n,fUnread,fDays)){hl.add(n.id);hlS++}
-for(const n of nodes)if(n.hub&&visSet.has(n.id)&&[...nb[n.id].keys()].some(k=>hl.has(k)))hl.add(n.id)}
-chips.querySelectorAll('.ft').forEach(b=>{const f=b.dataset.f,u=f==='u'||fUnread,d=f==='u'?fDays:+f;let c=0;for(const n of nodes)if(!n.hub&&visSet.has(n.id)&&passF(n,u,d))c++;
-b.querySelector('span').textContent=c;b.disabled=!c&&b.getAttribute('aria-pressed')!=='true';b.title=c+' stor'+(c===1?'y':'ies')})}
+const WHEN=[[0,'Any time'],[1,'24 hours'],[3,'3 days'],[7,'7 days']];
+whenEl.innerHTML=WHEN.map(([d,l])=>`<button type="button" data-d="${d}" aria-pressed="${!d}">${d?l:'<i class="lg">Any time</i><i class="sm">All</i>'} <span class="n"></span></button>`).join('');
+wsel.innerHTML='<option value="0">By week</option>'+WEEKS.map((_,i)=>`<option value="${i+1}"></option>`).join('');
+tp.innerHTML=Object.entries(C).map(([k,v])=>`<div class="tr"><label><input type="checkbox" checked data-k="${k}"><i style="background:${v.c}"></i>${esc(v.n)}<span></span></label><button type="button" class="only" data-only="${k}" aria-label="Only ${esc(v.n)}">Only</button></div>`).join('')+'<button type="button" class="tall" data-all>Show all topics</button>';
+// Filters never hide anything: matching stories stay bright and the rest fade almost to nothing.
+let wk=0,visSet=new Set(nodes.map(n=>n.id)),fUnread=false,fDays=0,hl=null,hlS=0;
+const NONE=new Set(),stories=nodes.filter(n=>!n.hub),nCat=Object.keys(C).length;
+const passF=(n,u,d,w,o)=>(!u||!seen.has(n.id))&&(!d||inDays(n,d))&&(!w||n.w===w)&&!o.has(n.cat);
+const cnt=(u,d,w,o,k)=>{let c=0;for(const n of stories)if((!k||n.cat===k)&&passF(n,u,d,w,o))c++;return c};
+function recompute(){hl=null;hlS=0;
+if(fUnread||fDays||wk||off.size){hl=new Set();for(const n of stories)if(passF(n,fUnread,fDays,wk,off)){hl.add(n.id);hlS++}
+for(const n of nodes)if(n.hub&&[...nb[n.id].keys()].some(k=>hl.has(k)))hl.add(n.id)}
+whenEl.querySelectorAll('button').forEach(b=>{const d=+b.dataset.d,c=cnt(fUnread,d,0,off),on=!wk&&d===fDays;b.setAttribute('aria-pressed',on);b.querySelector('.n').textContent=c;b.disabled=!c&&!on});
+[...wsel.options].forEach(o=>{const w=+o.value;if(w)o.textContent=weekLabel(w)+'  ·  '+cnt(fUnread,0,w,off)});
+wsel.value=String(wk);wsel.parentNode.classList.toggle('on',!!wk);
+unBtn.setAttribute('aria-pressed',fUnread);unBtn.querySelector('b').textContent=cnt(true,fDays,wk,off);
+tp.querySelectorAll('input').forEach(x=>{const k=x.dataset.k;x.checked=!off.has(k);x.parentNode.querySelector('span').textContent=cnt(fUnread,fDays,wk,NONE,k)});
+topBtn.querySelector('b').textContent=off.size?`${nCat-off.size} of ${nCat}`:'All';topBtn.classList.toggle('on',off.size>0);
+res.innerHTML=hl?`<span><b>${hlS}</b> of ${stories.length} stories</span><button type="button" class="clr" data-clear>Clear filters</button>`:`<span>${stories.length} stories</span>`}
+const FD={1:'from the last 24 hours',3:'from the last 3 days',7:'from the last week'};
+const fDesc=()=>{const p=[];if(fDays)p.push(FD[fDays]);if(wk)p.push('from '+weekLabel(wk));if(off.size)p.push('in '+(Object.keys(C).filter(k=>!off.has(k)).map(k=>C[k].n).join(', ')||'no topics'));return p.join(' ')};
+const dayName=d=>d===todayN?'Today':d===todayN-1?'Yesterday':fmtD(d).join(' ');
+function filtHTML(){const L=stories.filter(n=>hl.has(n.id)).sort((a,b)=>b.day-a.day);let last=null;
+return `<h2>${L.length} ${fUnread?'unread ':''}${L.length===1?'story':'stories'} ${esc(fDesc())}</h2><p class="read">Everything else is faded on the map. <button class="back" data-clear>Clear filters</button></p>`+
+(L.map(n=>{const h=n.day!==last?`<h3 class="day">${dayName(n.day)}</h3>`:'';last=n.day;return h+`<button class="lk" data-go="${esc(n.id)}"><b><i style="background:${C[n.cat].c}"></i>${esc(n.t)}${tick(n.id)}</b><span>${esc(n.date)} · ${esc(C[n.cat].n)}</span></button>`}).join('')||'<p>No stories match. Try a longer time range or more topics.</p>')}
+const upd=()=>{recompute();if(!sel)render();draw()};
+const clearF=()=>{fUnread=false;fDays=0;wk=0;off.clear();upd()};
+whenEl.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;fDays=+b.dataset.d;wk=0;upd()};
+wsel.onchange=()=>{wk=+wsel.value;if(wk)fDays=0;upd()};
+unBtn.onclick=()=>{fUnread=!fUnread;upd()};
+const tpOpen=o=>{tp.hidden=!o;topBtn.setAttribute('aria-expanded',o);if(o&&matchMedia('(max-width:760px)').matches)tp.style.top=topBtn.getBoundingClientRect().bottom+6+'px'};
+topBtn.onclick=()=>tpOpen(tp.hidden);
+tp.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?off.delete(k):off.add(k);upd()});
+tp.addEventListener('click',e=>{const o=e.target.closest('[data-only]');if(o){off.clear();Object.keys(C).forEach(k=>{if(k!==o.dataset.only)off.add(k)});upd()}else if(e.target.closest('[data-all]')){off.clear();upd()}});
+document.addEventListener('click',e=>{if(!tp.hidden&&!e.target.closest('.dd'))tpOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tp.hidden){tpOpen(false);topBtn.focus()}});
+res.onclick=e=>{if(e.target.closest('[data-clear]'))clearF()};
 recompute();
 const vis=n=>visSet.has(n.id);
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
@@ -728,7 +781,7 @@ function draw(){
 ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=T.bg;ctx.fillRect(0,0,W,Ht);
 const fs=focusSet(),dm=n=>!!hl&&!hl.has(n.id)&&!(fs&&fs.has(n.id)),k=tf.k,sc=Math.max(.75,Math.min(k,1.7)),z=k/kRef;let moving=false;
 for(const n of nodes){let g=1;
-if(!n.hub&&n.thr&&!wk&&!(fs&&fs.has(n.id))&&!(hl&&hl.has(n.id))){g=Math.max(0,Math.min(1,(z-n.thr+.3)/.3))}
+if(!n.hub&&n.thr&&!hl&&!(fs&&fs.has(n.id))){g=Math.max(0,Math.min(1,(z-n.thr+.3)/.3))}
 if(reduce)n.u=g;else if(Math.abs(n.u-g)>.01){n.u+=(g-n.u)*.22;moving=true}else n.u=g;
 const e=n.u*n.u*(3-2*n.u),h=!n.hub&&n.home&&vis(n.home)?n.home:n;
 n.dx=tf.applyX(h.x+(n.x-h.x)*e);n.dy=tf.applyY(h.y+(n.y-h.y)*e)}
@@ -747,7 +800,7 @@ const x=n.dx,y=n.dy,r=n.r*sc*(.35+.65*n.u),inF=!fs||fs.has(n.id),col=cc(C[n.cat]
 const D=dm(n),A=(inF?1:.13)*af(n,fs)*n.u*(D?.08:1);ctx.globalAlpha=A;
 if(inF&&!D&&(n.hub||fs||hl)){ctx.globalAlpha=.22*A;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r*(n.hub?2.1:2.4),0,7);ctx.fill();ctx.globalAlpha=A}
 ctx.beginPath();ctx.arc(x,y,r,0,7);if(n.img&&r>4){ctx.save();ctx.clip();const im=n.img,m=Math.min(im.naturalWidth,im.naturalHeight);ctx.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)*.15,m,m,x-r,y-r,2*r,2*r);ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,r*.14);ctx.stroke()}else if(seen.has(n.id)){ctx.fillStyle=T.bg;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.6,r*.38);ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
-if(n.w===lastWk&&!wk&&!D){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
+if(n.w===lastWk&&!hl){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
 if(n.id===sel||n.id===hov){ctx.globalAlpha=1;ctx.strokeStyle=T.hi;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
 if(n.hub&&fold[n.id]){const t='+'+fold[n.id];ctx.globalAlpha=D?.06:inF?.9:.2;ctx.font='600 10px Inter,system-ui,sans-serif';const tw=ctx.measureText(t).width+8,bx=x+r*.7,by=y-r*.7-14;ctx.fillStyle=T.badge;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,tw,14,7);ctx.fill();ctx.stroke();ctx.fillStyle=T.badgeTxt;ctx.textAlign='left';ctx.fillText(t,bx+4,by+10.5)}
 ctx.globalAlpha=1;
@@ -798,7 +851,7 @@ document.getElementById('zfit').onclick=()=>fit(400);
 document.getElementById('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();thread=null;sel=null;render();draw()});
 const panel=document.getElementById('panel');
 function centerOn(id){const n=byId[id];const k=Math.max(tf.k,1.2);sel$.transition().duration(reduce?0:450).call(zoom.transform,d3.zoomIdentity.translate(W/2,Ht/2).scale(k).translate(-n.x,-n.y))}
-function select(id){if(expCtl){expCtl.abort();expCtl=null}hideMenu();hidePop();hideLookup();sel=id;firstNow=seen.has(id)?null:id;if(!seen.has(id)||!seen.get(id))seen.set(id,Date.now());saveSeen();off.delete(byId[id].cat);if(byId[id].w&&wk&&byId[id].w!==wk){wk=0;chips.querySelectorAll('.wk').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w==='0'))}recompute();chips.querySelector(`[data-k="${byId[id].cat}"]`).setAttribute('aria-pressed','true');render();draw()}
+function select(id){if(expCtl){expCtl.abort();expCtl=null}hideMenu();hidePop();hideLookup();sel=id;firstNow=seen.has(id)?null:id;if(!seen.has(id)||!seen.get(id))seen.set(id,Date.now());saveSeen();recompute();render();draw()}
 function linkList(id){const arr=[...nb[id].entries()].sort((a,b)=>(byId[b[0]].hub-byId[a[0]].hub)||(a[1].h-b[1].h));
 return arr.map(([k,l])=>{const m=byId[k];return `<button class="lk" data-go="${esc(k)}"><b><i style="background:${C[m.cat].c}"></i>${esc(m.t)}${tick(k)}</b><span>${m.hub?'':esc(m.date)+' · '}${esc(l.why)}</span></button>`}).join('')}
 // "Explain it simply": asks Claude (with web search where allowed) for a beginner's guide to one story,
@@ -1001,7 +1054,7 @@ if(canPhoto)for(const [id,name] of Object.entries(PEOPLE))if(byId[id])wikiPhoto(
 function render(){
 if(!sel){
 const ql=query.length>1?nodes.filter(n=>!n.hub&&(n.t+' '+n.s).toLowerCase().includes(query)):null;
-panel.innerHTML=ql?`<h2>${ql.length} ${ql.length===1?'story matches':'stories match'} “${esc(query)}”</h2>${ql.map(n=>`<button class="lk" data-go="${esc(n.id)}"><b><i style="background:${C[n.cat].c}"></i>${esc(n.t)}${tick(n.id)}</b><span>${esc(n.date)}</span></button>`).join('')||'<p>Nothing found. Try another word, like “China” or “rates”.</p>'}`:
+panel.innerHTML=!ql&&hl?filtHTML():ql?`<h2>${ql.length} ${ql.length===1?'story matches':'stories match'} “${esc(query)}”</h2>${ql.map(n=>`<button class="lk" data-go="${esc(n.id)}"><b><i style="background:${C[n.cat].c}"></i>${esc(n.t)}${tick(n.id)}</b><span>${esc(n.date)}</span></button>`).join('')||'<p>Nothing found. Try another word, like “China” or “rates”.</p>'}`:
 `<h2>${esc(topHub.t)} connects more of this month’s news than anything else</h2>
 <p>Small dots are stories. Big dots are key terms: people, places, companies and events. Every line has a reason: solid lines join a story to a term it involves, dashed lines link two stories or two terms directly. Lone dots are stories that share no term with anything else. Dots with a ring are from the latest week, ${weekLabel(lastWk)}. Hollow dots are ones you’ve already opened. Older news is dimmer, and when you’re zoomed out older stories fold into their key term: a “+3” badge means three stories are tucked inside. Zoom in, or point at the term, to unfold them.</p>
 <div class="stats"><div><b>${S.length}</b>stories</div><div><b>${H.length}</b>key terms</div><div><b>${links.length}</b>links</div></div>
@@ -1024,6 +1077,7 @@ panel.scrollTop=0}
 panel.addEventListener('click',e=>{
 if(e.target.closest('[data-explain]')){explain(sel);return}
 const g=e.target.closest('[data-go]');if(g){thread=null;select(g.dataset.go);centerOn(g.dataset.go);return}
+if(e.target.closest('[data-clear]')){clearF();return}
 if(e.target.closest('[data-reset]')){seen.clear();saveSeen();recompute();render();draw();return}
 if(e.target.closest('[data-back]')){sel=null;thread=null;render();draw();return}
 const t=e.target.closest('[data-th]');if(t){const th=THREADS[+t.dataset.th][2];thread=thread===th?null:th;sel=null;render();draw();
