@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>News Graph</title>
-<meta name="claude:search" content="An interactive graph of a month of world news, drawn like a note-taking app's graph view. Glowing dots are stories, hollow once opened, and larger dots are key people, places, companies and events; lines show how stories connect, with a reason for each link. Drag, zoom, filter by topic or week, search, follow ready-made threads, and ask for a beginner's explanation of any story, and right-click any word for a quick meaning in a small bubble; words under the pointer light up and key words are underlined. Light and dark modes.">
+<meta name="claude:search" content="An interactive graph of a month of world news, with Unread, Last 24 hours, Last 3 days and Last week filters that make every other story fade, drawn like a note-taking app's graph view. Glowing dots are stories, hollow once opened, and larger dots are key people, places, companies and events; lines show how stories connect, with a reason for each link. Drag, zoom, filter by topic or week, search, follow ready-made threads, and ask for a beginner's explanation of any story, and right-click any word for a quick meaning in a small bubble; words under the pointer light up and key words are underlined. Light and dark modes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -33,6 +33,12 @@ h1 span{display:block;font-size:13px;font-weight:400;color:var(--mute);letter-sp
 .wk[aria-pressed=false]{opacity:1;color:var(--mute)}
 .wk[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip:hover{border-color:var(--hover)}
+.ft span{font-size:11px;font-weight:600;color:var(--mute);min-width:1.2em;text-align:center}
+.ft[aria-pressed=false]{opacity:1}
+.ft[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.ft[aria-pressed=true] span{color:#fff;opacity:.85}
+.ft:disabled{opacity:.4;cursor:default}
+.csep{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 #wrap{position:relative;min-height:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
@@ -150,7 +156,7 @@ h1{font-size:20px}
 <body>
 <div id="app">
 <header>
-<h1>The news, connected<span>Dec 1–25, 2026 · tap a dot to read, drag to explore</span></h1>
+<h1>The news, connected<span>Dec 1–28, 2026 · tap a dot to read, drag to explore</span></h1>
 <button id="theme" type="button" aria-label="Change light or dark mode"></button>
 <input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off">
 <div id="chips" role="group" aria-label="Topics"></div>
@@ -345,19 +351,45 @@ const S=[
 ['congofloods','world','Dec 24','Floods kill at least 115 in DR Congo’s capital','Floods in Kinshasa drowned people, electrocuted others and brought buildings down, officials say.',['weather'],[['BBC','https://www.bbc.co.uk/news/articles/cmx22n1ekdz3o']]],
 ['pakfuneral','world','Dec 24','Suicide bomber kills 19 at a funeral in Pakistan','The blast hit a funeral in Khyber Pakhtunkhwa province; local media said the toll could rise.',['pakistan'],[['BBC','https://www.bbc.co.uk/news/articles/c3j44v14x8wzo']]],
 ['belgium','europe','Dec 24','Belgium’s king calls for an end to the political crisis','After the prime minister resigned, King Philippe used his Christmas message to say party interests were winning over the common good.',[],[['BBC','https://www.bbc.co.uk/news/articles/c65yyrjn18vno']]],
-['spacewalk','science','Dec 24','Christmas Eve spacewalk to fix the space station','Two astronauts went outside the International Space Station to work on a failing coolant pump, but a stubborn connector stopped them finishing.',['space'],[['BBC','https://www.bbc.co.uk/news/articles/c6999rjzyrnlo']]],
+['spacewalk','science','Dec 24–27','Spacewalks to fix the space station’s pump','Two astronauts went outside the International Space Station on Christmas Eve to work on a failing coolant pump, but a stubborn connector stopped them finishing. On December 27 Anil Menon and Joshua Kutryk spent six hours outside working on it again.',['space'],[['BBC','https://www.bbc.co.uk/news/articles/c6999rjzyrnlo'],['BBC video','https://www.bbc.co.uk/news/videos/cm700qxlwqylo']]],
 ['aussnow','science','Dec 24','Rare Christmas snow in Australia','Summer snow fell in the Snowy Mountains of New South Wales, raising hopes of the mainland’s first white Christmas in 20 years.',['weather'],[['BBC','https://www.bbc.co.uk/news/articles/cq399ndx0wwzo']]],
-['hasina','world','Dec 24–25','Bangladesh braces for Sheikh Hasina’s return','Bangladesh’s ousted leader, sentenced to death for crimes against humanity, says she will come back from India. Authorities tightened border security, and people fear violence.',['india'],[['BBC','https://www.bbc.co.uk/news/articles/cqj33m7vg8exo'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/sandbags-and-diplomacy-bangladesh-on-alert-for-possible-hasina-return']]],
+['hasina','world','Dec 24–28','Sheikh Hasina tries to return to Bangladesh','Bangladesh’s ousted leader, sentenced to death for crimes against humanity, said she would come back from India. Authorities tightened the border and said she would be arrested at once. On December 28 she arrived at the border, then said she was “not allowed” to enter.',['india'],[['BBC','https://www.bbc.co.uk/news/articles/cqj33m7vg8exo'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/sandbags-and-diplomacy-bangladesh-on-alert-for-possible-hasina-return'],['Al Jazeera','https://www.aljazeera.com/news/liveblog/2026/12/28/live-bangladesh-sheikh-hasina']]],
 ['skdivorce','culture','Dec 24','South Korea’s “divorce of the century” ends','A court confirmed a $700 million settlement between the chairman of SK Group, one of Korea’s biggest companies, and his ex-wife, ending a nine-year legal fight.',[],[['BBC','https://www.bbc.co.uk/news/articles/cmn44v8jndqvo']]],
-['cuba','uspol','Dec 24–25','Talk grows of US military action against Cuba','New sanctions and Trump’s escalating threats of military action have pushed US–Cuba tensions to a new high.',['trump','usmil'],[['BBC','https://www.bbc.co.uk/news/articles/c6vggln8l99do']]],
+['cuba','uspol','Dec 24–27','Talk grows of US military action against Cuba','New sanctions and Trump’s escalating threats of military action pushed US–Cuba tensions to a new high. Cruise passengers spotted a US Navy warship off Cuba on Christmas Eve, and the US ambassador to the UN, Mike Waltz, called Cuba’s government “shaky”.',['trump','usmil'],[['BBC','https://www.bbc.co.uk/news/articles/c6vggln8l99do'],['CNBC','https://www.cnbc.com/2026/12/26/us-cuba-navy-warship.html'],['BBC','https://www.bbc.co.uk/news/articles/cmn44xd9ndxzo']]],
 ['truceholds','europe','Dec 25','Christmas truce in Ukraine mostly holds','Russia and Ukraine accused each other of thousands of violations, but neither reported major strikes. The Kremlin resisted calls to make the truce longer.',['ukraine','russia'],[['BBC','https://www.bbc.co.uk/news/articles/c6eww2r589vzo'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/russia-says-ceasefire-holding-as-both-sides-report-thousands-of-violations']]],
 ['pope','culture','Dec 25','Pope Leo prays for children in war zones','In his Christmas blessing, Pope Leo spoke of children in Ukraine, Gaza and Sudan. He also warned about AI and a “thirst for profit and success”.',['ukraine','sudan','ai'],[['BBC','https://www.bbc.co.uk/news/articles/crp331wp7gnlo'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/pope-leo-laments-suffering-in-gaza-sudan-ukraine-in-christmas-blessing']]],
 ['finland','europe','Dec 25','Finland likely shot down a Russian missile','Finland said it probably downed an armed Russian cruise missile and summoned Russia’s ambassador. Its president said there is no sign Finland was targeted on purpose.',['russia'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/finland-says-it-likely-shot-down-an-armed-russian-cruise-missile']]],
-['stampede','world','Dec 25','Stampede at a Christmas charity event in Nigeria kills 19','People crushed at a charity handout. Amnesty Nigeria called for an investigation, pointing to growing poverty and hunger.',[],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/stampede-at-nigeria-christmas-charity-event-kills-19']]],
+['stampede','world','Dec 25–28','Christmas stampedes in Nigeria kill dozens','Nineteen people were crushed at a Christmas charity handout, and by December 28 a third holiday stampede had killed 12 more. Amnesty Nigeria called for an investigation, pointing to growing poverty and hunger.',[],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/stampede-at-nigeria-christmas-charity-event-kills-19'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/28/third-christmas-stampede-in-nigeria-kills-12']]],
 ['korhack','tech','Dec 25','Suspected AI hack hits 860,000 travellers to South Korea','Names, birth dates and passport details of travellers were exposed. Authorities are investigating.',['hacks','ai'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/suspected-ai-hack-compromises-data-of-860000-travellers-to-south-korea']]],
 ['ajpak','world','Dec 25','Pakistan moves to close Al Jazeera’s office','Al Jazeera said it “strongly condemns” Pakistan’s decision to close its bureau in Islamabad.',['pakistan'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/al-jazeera-condemns-pakistan-decision-to-close-its-islamabad-bureau']]],
 ['rsfethiopia','world','Dec 25','Sudan says the RSF attacked from Ethiopia','Sudan’s army says RSF fighters crossed from Ethiopian territory to launch attacks in Gadarif state.',['sudan'],[['Al Jazeera','https://www.aljazeera.com/video/newsfeed/2026/12/25/sudan-accuses-rsf-of-launching-attacks-from-ethiopia']]],
 ['yemenport','mideast','Dec 25','Air attack kills two at a Yemen fuel port','The Saudi-led coalition said it destroyed a Houthi drone heading for Riyadh, as thousands of families flee fighting in Taiz.',[],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/25/air-attack-kills-two-at-yemen-fuel-port']]],
+['cubastrike','uspol','Dec 28','The US strikes Cuba','Trump said the US hit a military site and a naval shipyard in Havana with a “precision strike”. He said the site built attack drones that could threaten America, and warned of a harsher response if Cuba makes offensive moves.',['trump','usmil'],[['Al Jazeera','https://www.aljazeera.com/news/2026/12/28/trump-says-us-launched-strike-against-cuba'],['CNBC','https://www.cnbc.com/2026/12/28/cuba-precision-strike-trump-missile.html']]],
+['chipnosign','tech','Dec 27–28','Trump lets the chip law pass without signing it','Trump said the law limiting AI chip exports would damage ties with China, but he won’t veto it. If a president neither signs nor vetoes a bill within 10 days, it becomes law anyway. A message sent for him reportedly warned Republicans it could make a Chinese attack on Taiwan “inevitable”.',['chips','china','trump','congress'],[['BBC','https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo'],['CNBC','https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html'],['TechCrunch','https://techcrunch.com/2026/12/27/trump-warns-republicans-that-chip-export-bill-would-make-attack-on-taiwan-inevitable/']]],
+['megaspeed','tech','Dec 28','Singapore charges Megaspeed in the Nvidia chip scandal','Singapore became the first country to charge the firm, accusing it of moving 576 Nvidia-powered servers worth about $162 million that prosecutors call proceeds of crime. Megaspeed is also at the centre of the affair Nvidia’s boss admitted to.',['nvidiah','chips'],[['BBC','https://www.bbc.co.uk/news/articles/c6wyy9080x2mo'],['CNBC','https://www.cnbc.com/2026/12/28/singapore-megaspeed-charges-nvidia-servers.html']]],
+['serbia','europe','Dec 27–28','Student-backed professor wins Serbia’s election','Radomir Saičić of the Student List won the presidency with 83.7% of the vote, early figures suggest. It ends Aleksandar Vučić’s long hold on power.',[],[['BBC','https://www.bbc.co.uk/news/articles/cw2447qzr0vro'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/28/political-earthquake-serbia-elects-student-backed-professor-as-president']]],
+['hezcmdr','mideast','Dec 26–28','Israel kills Hezbollah’s top military commander','An Israeli air strike south of Beirut killed the group’s top commander, the biggest attack on Hezbollah since Eisenkot became prime minister. Huge crowds came to his funeral. Then three blasts shook Beirut’s southern suburbs; a Hezbollah MP blamed a chemical fire at a shoe factory, with no one hurt.',['israel','eisenkoth'],[['BBC','https://www.bbc.co.uk/news/articles/cw5yy4l24873o'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/28/three-blasts-destroy-buildings-in-lebanons-beirut-suburbs']]],
+['telaviv','mideast','Dec 27','Netanyahu supporters clash with police in Tel Aviv','Hundreds broke through barricades onto Tel Aviv’s main highway, and police used stun grenades and water cannon; scores were hurt. Netanyahu said the rallies will go on until Eisenkot’s new government falls.',['israel','eisenkoth'],[['BBC','https://www.bbc.co.uk/news/articles/c50mmvep8xwzo']]],
+['riyadh','mideast','Dec 27','Houthi missile debris kills two in Riyadh','Two women died when debris from an intercepted missile fell in Saudi Arabia’s capital, the first deaths there from the fighting with Yemen’s Houthi rebels since October.',[],[['BBC','https://www.bbc.co.uk/news/articles/cmrllk3glgp1o']]],
+['irannuke','mideast','Dec 27','Iran says its nuclear work is “stronger than before”','The head of Iran’s atomic agency said the country has no plans to let international inspectors back in.',['iranwar'],[['CNBC','https://www.cnbc.com/2026/12/27/irans-nuclear-activities-stronger-than-before-atomic-energy-chief.html']]],
+['ukrmissile','europe','Dec 27','Ukraine strikes Russia with its own missiles','Zelensky said Ukraine hit Russia using only home-made ballistic and cruise missiles, meeting its goal of having its own ballistic missiles in use before the end of the year.',['ukraine','russia'],[['BBC','https://www.bbc.co.uk/news/articles/cx2447z85m8do']]],
+['fedenemy','money','Dec 27–28','Trump calls the Fed America’s “most dangerous enemy”','Trump said the Federal Reserve, not China or Russia, is the country’s biggest enemy, and again demanded lower interest rates.',['rates','trump'],[['CNBC','https://www.cnbc.com/2026/12/28/trump-fed-rates-inflation-warsh.html'],['Al Jazeera','https://www.aljazeera.com/economy/2026/12/28/trump-says-us-federal-reserve-more-dangerous-enemy-than-china-or-russia']]],
+['japanexec','world','Dec 28','Japan executes the man behind a care-home massacre','Japan executed two death-row prisoners, including Satoshi Uematsu, who killed 19 people in a stabbing rampage at a care home in 2016.',['courts'],[['BBC','https://www.bbc.co.uk/news/articles/cv5yyewknr3go'],['Al Jazeera','https://www.aljazeera.com/news/2026/12/28/japan-executes-two-death-row-inmates-local-media-report']]],
+['cameroon','world','Dec 27–28','Concert crush kills 21 in Cameroon','People were crushed at a show by the rapper Tiakola after far more fans came than the stadium could hold, a minister said. The organisers were detained.',[],[['BBC','https://www.bbc.co.uk/news/articles/c3n0019vj08do']]],
+['bolivia','science','Dec 27','Heatwave kills 13 in Bolivia','Temperatures reached 40°C in a heatwave linked to El Niño, the natural warming of the Pacific. President Rodrigo Paz said he was “deeply saddened”.',['weather'],[['BBC','https://www.bbc.co.uk/news/articles/c3y0085rxvlko']]],
+['himalaya','science','Dec 27','Record snow and rain in the Himalayas','At least 12 people died in 48 hours, and experts warn of avalanches and landslides. They link the heavy snow and rain to El Niño.',['weather'],[['BBC','https://www.bbc.co.uk/news/articles/cq788x74yjz2o']]],
+['paraguay','world','Dec 28','Paraguay’s river hits a record high','Families in the capital, Asunción, fled flooded homes as the Paraguay River rose past its highest level on record.',['weather'],[['Al Jazeera','https://www.aljazeera.com/video/newsfeed/2026/12/28/residents-flee-flooded-homes-in-paraguay-as-river-rises-to-a-record-level']]],
+['berkshire','money','Dec 26','Buffett’s estate now controls Berkshire votes','The Estate of Warren E. Buffett officially owns Berkshire Hathaway shares with nearly 30% of the voting power, so his children stay in control for now.',['wallst'],[['CNBC','https://www.cnbc.com/2026/12/26/buffetts-children-remain-in-control-at-berkshire-for-now.html']]],
+['boxingday','money','Dec 26','Fewer shoppers at UK Boxing Day sales','Visits to UK shops on Boxing Day were 11% lower than last year, figures from MRI Software show.',[],[['BBC','https://www.bbc.co.uk/news/articles/cvy00939y8ydo']]],
+['bhv','europe','Dec 27','Paris department store BHV closes after 170 years','The famous store, open since 1856, shut after years of trouble and failed takeover bids.',[],[['BBC','https://www.bbc.co.uk/news/articles/c60rrq5gnxpro']]],
+['ukrail','europe','Dec 27','UK rail passengers told not to travel','Rail bosses warned of severe disruption and very busy trains on routes in northern England and into Scotland.',[],[['BBC','https://www.bbc.co.uk/news/articles/c3qjjvvqk0zqo']]],
+['vodafone','tech','Dec 27','Vodafone hit by a cyberattack','The phone company said an attack on December 22 exposed “limited information” about some customers.',['hacks'],[['TechCrunch','https://techcrunch.com/2026/12/27/vodafone-says-cyberattack-affected-limited-information-about-some-customers/']]],
+['nkcrypto','tech','Dec 26','North Korea’s crypto hackers use AI and tricks','Before a $6.3 billion hack made Binance, a big crypto exchange, pause withdrawals this fall, North Korean hackers had reportedly got into the computers of at least five of its workers, using AI and social engineering, which means tricking people.',['hacks','ai','bitcoinh'],[['TechCrunch','https://techcrunch.com/2026/12/26/north-korean-crypto-hacks-are-reportedly-powered-by-ai-and-social-engineering/']]],
+['asiacyber','tech','Dec 27','Asia ends the year on high cyber alert','A suspected AI-assisted attack hit China’s payment sector, and a string of data breaches put millions of people’s details at risk across Asia.',['hacks','ai','china'],[['TechCrunch','https://techcrunch.com/2026/12/27/asia-pacific-ends-2026-on-high-cyber-alert/']]],
+['gemini','tech','Dec 27','Google limits its AI on breaking encryption','Google says it is adding guardrails so its Gemini AI can’t be used to weaken cryptography, the maths that keeps data secret.',['ai'],[['TechCrunch','https://techcrunch.com/2026/12/27/google-says-its-adding-guardrails-to-prevent-gemini-from-weakening-cryptography/']]],
+['medchat','science','Dec 26','AI chatbots drop good medical advice when pushed','A study found chatbots often give sound medical advice at first, but abandon it when users argue back.',['ai','medicine'],[['TechCrunch','https://techcrunch.com/2026/12/26/study-finds-ai-chatbots-abandon-safe-medical-advice-when-users-push-back/']]],
+['holmes','uspol','Dec 27','Elizabeth Holmes gets a new legal team','The longtime law firm of the Theranos founder says it is withdrawing as her lawyers.',['courts'],[['TechCrunch','https://techcrunch.com/2026/12/27/elizabeth-holmes-has-a-new-legal-team/']]],
+['manutd','culture','Dec 28','Manchester United fans protest the owners','Protest groups asked fans worldwide to boycott the club’s sponsors in a long fight against the Glazer family, as United climbed off the bottom of the table.',[],[['Al Jazeera','https://www.aljazeera.com/sports/2026/12/28/glimmer-of-hope-for-manchester-united-amid-fan-protests']]],
 ];
 const E=[
 ['turkeyf35','g20miami','Trump repeated the jet promise to Erdogan at the G20.'],
@@ -465,6 +497,31 @@ const E=[
 ['cuba','venezuela','Trump’s pressure on governments in Latin America.'],
 ['gazastorm','bethlehem','A hard winter for Palestinians.'],
 ['twodeg','storm','A warmer world brings wilder weather.'],
+['cuba','cubastrike','Days of threats ended in a strike.'],
+['chipact','chipnosign','Trump’s answer to the law Congress passed.'],
+['chinawarn','chipnosign','He cited the damage to ties with China.'],
+['hearing','megaspeed','The firm linked to the affair Huang admitted to.'],
+['hezbollah','hezcmdr','Israel struck the group’s leadership.'],
+['unifil','hezcmdr','Fighting on the border the peacekeepers will leave.'],
+['pmvote','telaviv','Netanyahu’s backers want the new government out.'],
+['hezcmdr','telaviv','Two big tests for Eisenkot in one weekend.'],
+['houthi','riyadh','More Houthi missiles aimed at Saudi Arabia.'],
+['yemenport','riyadh','The Houthis keep firing at Riyadh.'],
+['irantalks','irannuke','With talks stuck, Iran says it is pressing ahead.'],
+['truceholds','ukrmissile','Strikes again, days after the Christmas truce.'],
+['fedhike','fedenemy','Trump is angry the Fed raised rates.'],
+['stampede','cameroon','Two deadly holiday crowd crushes in Africa.'],
+['bolivia','himalaya','El Niño behind extreme weather on two continents.'],
+['twodeg','bolivia','A record El Niño is pushing up heat.'],
+['congofloods','paraguay','Record floods on two continents.'],
+['buffett','berkshire','What happens to his company after his death.'],
+['imperial','boxingday','A tough end of year for British business.'],
+['hmrc','vodafone','Another UK data breach.'],
+['aihacks','nkcrypto','AI making hackers more dangerous.'],
+['korhack','asiacyber','Part of a wave of attacks across Asia.'],
+['aihacks','asiacyber','A suspected AI-assisted attack.'],
+['altman','gemini','AI companies adding their own safety limits.'],
+['mangione','japanexec','Two mass-murder cases end in punishment.'],
 ];
 const WHY={
 'kimxi|china':'Kim’s first state visit to Beijing.',
@@ -547,6 +604,15 @@ const WHY={
 'gazastorm|weather':'Storms hit people living in tents hardest.',
 'hasina|india':'She has been living in India since 2024.',
 'indiadeal|trump':'Trump’s tariffs strained ties with India.',
+'chipnosign|congress':'Congress passed it with no votes against.',
+'megaspeed|nvidiah':'The servers ran on Nvidia chips.',
+'hezcmdr|eisenkoth':'His first big strike on Hezbollah as prime minister.',
+'telaviv|eisenkoth':'The protesters want his government gone.',
+'fedenemy|rates':'Trump wants the Fed to cut rates.',
+'nkcrypto|bitcoinh':'The hackers steal crypto.',
+'medchat|medicine':'Many people now ask chatbots health questions.',
+'bolivia|weather':'Linked to El Niño.',
+'berkshire|wallst':'Berkshire is one of America’s biggest companies.',
 };
 const nodes=[],byId={};
 for(const [id,cat,t,d] of H){const n={id,cat,t,d,hub:1};nodes.push(n);byId[id]=n}
@@ -583,14 +649,14 @@ nodes.forEach(n=>{n.deg=nb[n.id].size;n.r=n.hub?8+Math.sqrt(n.deg)*2.6:3.6+Math.
 nodes.forEach(n=>{if(n.hub)n.day=Math.max(...[...nb[n.id].keys()].map(k=>byId[k].day||0))});
 const dMax=Math.max(...nodes.map(n=>n.day)),dMin=Math.min(...nodes.filter(n=>!n.hub).map(n=>n.day));
 nodes.forEach(n=>{const a=Math.min(1,(dMax-n.day)/Math.max(1,dMax-dMin));n.fade=1-(n.hub?.45:.62)*Math.pow(a,.8)});
-const af=(n,fs)=>fs&&fs.has(n.id)?1:n.fade;
+const af=(n,fs)=>fs&&fs.has(n.id)||hl&&hl.has(n.id)?1:n.fade;
 // Clustering: older stories fold into their main key term until you zoom in.
 // thr = zoom (relative to the fitted view) at which a story unfolds; 0 = always shown.
 nodes.forEach(n=>{n.u=1;if(n.hub)return;const age=dMax-n.day;n.home=n.hubs[0]?byId[n.hubs[0]]:null;n.thr=!n.home||age<=10?0:age<=17?1.3:1.7});
 let kRef=1,anim=0;
 const THREADS=[
 ['From a war to your wallet','How fighting near Iran ended up in your loan payments.',['f16','hormuz','lng','tankers','iranwar','oil','rates','fedhike','bitcoinh','btc','btcyear']],
-['One affair, a new chip law','A CEO’s hearing turned into a law on AI chips.',['hearing','nvidiah','teter','lutnick','lutnickhearing','chips','slotkin','chipact','chinawarn','china']],
+['One affair, a new chip law','A CEO’s hearing turned into a law on AI chips.',['hearing','nvidiah','teter','lutnick','lutnickhearing','chips','slotkin','chipact','chinawarn','chipnosign','megaspeed','china']],
 ['Congress pushes back','A shutdown dodged, a veto overridden, a defense bill blocked.',['stopgap','congress','epstein','ndaa','trump','iranwar']],
 ['Ukraine: strikes, swap, truce','From city strikes to a Christmas ceasefire.',['troops','ukrtalks','kharkiv','kyivmall','zelensky','kerch','ukrxmas','truceholds','ukraine','g20miami','swap','russia']],
 ['Israel’s turning point','A new prime minister, and the war he inherits.',['eisenkot','eisenkoth','utj','pmvote','maralago','israel','iranwar','hezbollah']]
@@ -605,15 +671,26 @@ const ft=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-d
 const tick=id=>seen.has(id)?`<em>opened${seen.get(id)?' '+fd(seen.get(id)):''}</em>`:'';
 let firstNow=null;
 const chips=document.getElementById('chips');
-chips.innerHTML=[['0','All weeks'],...WEEKS.map((_,i)=>[String(i+1),weekLabel(i+1)])].map(([w,l])=>`<button class="chip wk" aria-pressed="${w==='0'}" data-w="${w}">${l}</button>`).join('')+Object.entries(C).map(([k,v])=>`<button class="chip" aria-pressed="true" data-k="${k}"><i style="background:${v.c}"></i>${esc(v.n)}</button>`).join('');
+const todayN=(()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)})();
+// Time filters count back from today; dates are whole days, so "24 hours" means today and yesterday.
+const inDays=(n,d)=>n.day<=todayN&&n.day>=todayN-(d===1?1:d-1);
+const FT=[['u','Unread'],['1','Last 24 hours'],['3','Last 3 days'],['7','Last week']];
+chips.innerHTML=FT.map(([f,l])=>`<button class="chip ft" aria-pressed="false" data-f="${f}">${l} <span></span></button>`).join('')+'<i class="csep" aria-hidden="true"></i>'+[['0','All weeks'],...WEEKS.map((_,i)=>[String(i+1),weekLabel(i+1)])].map(([w,l])=>`<button class="chip wk" aria-pressed="${w==='0'}" data-w="${w}">${l}</button>`).join('')+Object.entries(C).map(([k,v])=>`<button class="chip" aria-pressed="true" data-k="${k}"><i style="background:${v.c}"></i>${esc(v.n)}</button>`).join('');
 chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
-if(b.dataset.w){wk=+b.dataset.w;chips.querySelectorAll('.wk').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+if(b.dataset.f){const f=b.dataset.f;if(f==='u')fUnread=!fUnread;else fDays=fDays===+f?0:+f;chips.querySelectorAll('.ft').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='u'?fUnread:+x.dataset.f===fDays))}
+else if(b.dataset.w){wk=+b.dataset.w;chips.querySelectorAll('.wk').forEach(x=>x.setAttribute('aria-pressed',x===b))}
 else{const k=b.dataset.k;off.has(k)?off.delete(k):off.add(k);b.setAttribute('aria-pressed',!off.has(k))}
 recompute();draw()});
-let wk=0,visSet=new Set();
+let wk=0,visSet=new Set(),fUnread=false,fDays=0,hl=null,hlS=0;
+const passF=(n,u,d)=>(!u||!seen.has(n.id))&&(!d||inDays(n,d));
 function recompute(){visSet=new Set();
 for(const n of nodes)if(!n.hub&&!off.has(n.cat)&&(!wk||n.w===wk))visSet.add(n.id);
-for(const n of nodes)if(n.hub&&!off.has(n.cat)&&[...nb[n.id].keys()].some(k=>visSet.has(k)))visSet.add(n.id)}
+for(const n of nodes)if(n.hub&&!off.has(n.cat)&&[...nb[n.id].keys()].some(k=>visSet.has(k)))visSet.add(n.id);
+// Unread / time filters don't hide anything: they pick stories to show bright, and the rest fade almost to nothing.
+hl=null;hlS=0;if(fUnread||fDays){hl=new Set();for(const n of nodes)if(!n.hub&&visSet.has(n.id)&&passF(n,fUnread,fDays)){hl.add(n.id);hlS++}
+for(const n of nodes)if(n.hub&&visSet.has(n.id)&&[...nb[n.id].keys()].some(k=>hl.has(k)))hl.add(n.id)}
+chips.querySelectorAll('.ft').forEach(b=>{const f=b.dataset.f,u=f==='u'||fUnread,d=f==='u'?fDays:+f;let c=0;for(const n of nodes)if(!n.hub&&visSet.has(n.id)&&passF(n,u,d))c++;
+b.querySelector('span').textContent=c;b.disabled=!c&&b.getAttribute('aria-pressed')!=='true';b.title=c+' stor'+(c===1?'y':'ies')})}
 recompute();
 const vis=n=>visSet.has(n.id);
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
@@ -649,9 +726,9 @@ mq.addEventListener('change',retheme);
 new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 function draw(){
 ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=T.bg;ctx.fillRect(0,0,W,Ht);
-const fs=focusSet(),k=tf.k,sc=Math.max(.75,Math.min(k,1.7)),z=k/kRef;let moving=false;
+const fs=focusSet(),dm=n=>!!hl&&!hl.has(n.id)&&!(fs&&fs.has(n.id)),k=tf.k,sc=Math.max(.75,Math.min(k,1.7)),z=k/kRef;let moving=false;
 for(const n of nodes){let g=1;
-if(!n.hub&&n.thr&&!wk&&!(fs&&fs.has(n.id))){g=Math.max(0,Math.min(1,(z-n.thr+.3)/.3))}
+if(!n.hub&&n.thr&&!wk&&!(fs&&fs.has(n.id))&&!(hl&&hl.has(n.id))){g=Math.max(0,Math.min(1,(z-n.thr+.3)/.3))}
 if(reduce)n.u=g;else if(Math.abs(n.u-g)>.01){n.u+=(g-n.u)*.22;moving=true}else n.u=g;
 const e=n.u*n.u*(3-2*n.u),h=!n.hub&&n.home&&vis(n.home)?n.home:n;
 n.dx=tf.applyX(h.x+(n.x-h.x)*e);n.dy=tf.applyY(h.y+(n.y-h.y)*e)}
@@ -659,22 +736,22 @@ if(moving&&!anim)anim=requestAnimationFrame(()=>{anim=0;draw()});
 for(const l of links){if(!vis(l.source)||!vis(l.target))continue;const lu=Math.min(l.source.u,l.target.u);if(lu<.03)continue;
 const on=lit(l,fs);
 ctx.strokeStyle=on?(thread?T.hi:cc(C[(l.h?l.target:l.source).cat].c)):T.edge;
-ctx.globalAlpha=on?.85:(fs?.06:(l.h?.16:.3))*Math.min(af(l.source,fs),af(l.target,fs))*lu;ctx.lineWidth=on?1.8:(l.h?.8:1.1);
+ctx.globalAlpha=on?.85:(fs?.06:(l.h?.16:.3))*Math.min(af(l.source,fs),af(l.target,fs))*lu*(dm(l.source)||dm(l.target)?.12:1);ctx.lineWidth=on?1.8:(l.h?.8:1.1);
 if(!l.h&&!on)ctx.setLineDash([3,3]);
 ctx.beginPath();ctx.moveTo(l.source.dx,l.source.dy);ctx.lineTo(l.target.dx,l.target.dy);ctx.stroke();ctx.setLineDash([])}
 ctx.globalAlpha=1;
 const lab=[];
-const fold={};for(const n of nodes)if(!n.hub&&vis(n)&&n.u<.5&&n.home)fold[n.home.id]=(fold[n.home.id]||0)+1;
+const fold={};for(const n of nodes)if(!n.hub&&vis(n)&&n.u<.5&&n.home&&!hl)fold[n.home.id]=(fold[n.home.id]||0)+1;
 for(const n of nodes){if(!vis(n)||n.u<.03)continue;
 const x=n.dx,y=n.dy,r=n.r*sc*(.35+.65*n.u),inF=!fs||fs.has(n.id),col=cc(C[n.cat].c);
-const A=(inF?1:.13)*af(n,fs)*n.u;ctx.globalAlpha=A;
-if(inF&&(n.hub||fs)){ctx.globalAlpha=.22*A;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r*(n.hub?2.1:2.4),0,7);ctx.fill();ctx.globalAlpha=A}
+const D=dm(n),A=(inF?1:.13)*af(n,fs)*n.u*(D?.08:1);ctx.globalAlpha=A;
+if(inF&&!D&&(n.hub||fs||hl)){ctx.globalAlpha=.22*A;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r*(n.hub?2.1:2.4),0,7);ctx.fill();ctx.globalAlpha=A}
 ctx.beginPath();ctx.arc(x,y,r,0,7);if(n.img&&r>4){ctx.save();ctx.clip();const im=n.img,m=Math.min(im.naturalWidth,im.naturalHeight);ctx.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)*.15,m,m,x-r,y-r,2*r,2*r);ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,r*.14);ctx.stroke()}else if(seen.has(n.id)){ctx.fillStyle=T.bg;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.6,r*.38);ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
-if(n.w===lastWk&&!wk){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
+if(n.w===lastWk&&!wk&&!D){ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
 if(n.id===sel||n.id===hov){ctx.globalAlpha=1;ctx.strokeStyle=T.hi;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.stroke()}
-if(n.hub&&fold[n.id]){const t='+'+fold[n.id];ctx.globalAlpha=inF?.9:.2;ctx.font='600 10px Inter,system-ui,sans-serif';const tw=ctx.measureText(t).width+8,bx=x+r*.7,by=y-r*.7-14;ctx.fillStyle=T.badge;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,tw,14,7);ctx.fill();ctx.stroke();ctx.fillStyle=T.badgeTxt;ctx.textAlign='left';ctx.fillText(t,bx+4,by+10.5)}
+if(n.hub&&fold[n.id]){const t='+'+fold[n.id];ctx.globalAlpha=D?.06:inF?.9:.2;ctx.font='600 10px Inter,system-ui,sans-serif';const tw=ctx.measureText(t).width+8,bx=x+r*.7,by=y-r*.7-14;ctx.fillStyle=T.badge;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,tw,14,7);ctx.fill();ctx.stroke();ctx.fillStyle=T.badgeTxt;ctx.textAlign='left';ctx.fillText(t,bx+4,by+10.5)}
 ctx.globalAlpha=1;
-if(n.u>.6&&(n.hub||(fs&&inF)||k>1.35))lab.push([n,x,y+r+(n.hub?15:13),inF])}
+if(n.u>.6&&!D&&(n.hub||(fs&&inF)||k>1.35||(hl&&hlS<50)))lab.push([n,x,y+r+(n.hub?15:13),inF])}
 ctx.textAlign='center';ctx.lineJoin='round';
 const pri=e=>(e[0].id===sel||e[0].id===hov?0:e[0].hub?1:e[3]&&fs?2:3);
 lab.sort((a,b)=>pri(a)-pri(b));const boxes=[];
@@ -934,7 +1011,7 @@ ${seen.size?`<h3>Recently opened</h3>${[...seen].sort((a,b)=>b[1]-a[1]).slice(0,
 ${THREADS.map((t,i)=>`<button class="th${thread===t[2]?' on':''}" data-th="${i}"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></button>`).join('')}
 <h3>Most connected</h3>
 ${nodes.filter(n=>n.hub).sort((a,b)=>b.deg-a.deg).slice(0,5).map(n=>`<button class="lk" data-go="${esc(n.id)}"><b><i style="background:${C[n.cat].c}"></i>${esc(n.t)}${tick(n.id)}</b><span>${n.deg} links</span></button>`).join('')}
-<p class="note">Built from BBC, CNBC, Al Jazeera, NPR, AP and other reports, Dec 1–25, 2026. Short summaries in plain words; open the sources for full details.</p>`;
+<p class="note">Built from BBC, CNBC, Al Jazeera, NPR, AP and other reports, Dec 1–28, 2026. Short summaries in plain words; open the sources for full details.</p>`;
 return}
 const n=byId[sel];
 panel.innerHTML=`<button class="back" data-back>← Overview</button>
@@ -947,7 +1024,7 @@ panel.scrollTop=0}
 panel.addEventListener('click',e=>{
 if(e.target.closest('[data-explain]')){explain(sel);return}
 const g=e.target.closest('[data-go]');if(g){thread=null;select(g.dataset.go);centerOn(g.dataset.go);return}
-if(e.target.closest('[data-reset]')){seen.clear();saveSeen();render();draw();return}
+if(e.target.closest('[data-reset]')){seen.clear();saveSeen();recompute();render();draw();return}
 if(e.target.closest('[data-back]')){sel=null;thread=null;render();draw();return}
 const t=e.target.closest('[data-th]');if(t){const th=THREADS[+t.dataset.th][2];thread=thread===th?null:th;sel=null;render();draw();
 if(thread){let x=0,y=0;thread.forEach(id=>{x+=byId[id].x;y+=byId[id].y});x/=thread.length;y/=thread.length;sel$.transition().duration(reduce?0:450).call(zoom.transform,d3.zoomIdentity.translate(W/2,Ht/2).scale(Math.max(tf.k,1.1)).translate(-x,-y))}}});
